@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Certo: transforme seu pedido em um bom prompt para o Claude</title>
+<meta name="description" content="Ferramenta gratuita que transforma um pedido rápido em um prompt claro e completo para o Claude. Roda 100% no navegador.">
+<meta name="color-scheme" content="light dark">
+<style>
+:root {
+  --bg: #f7f6f3;
+  --card: #ffffff;
+  --text: #1d1d1b;
+  --muted: #5d5b55;
+  --border: #dedad2;
+  --accent: #b2502d;
+  --accent-strong: #8f3d20;
+  --accent-soft: #f6e6de;
+  --ok: #1f7a4d;
+  --ok-soft: #e1f2e8;
+  --warn: #8a5a00;
+  --warn-soft: #fbf0d6;
+  --bad: #a12b2b;
+  --bad-soft: #f8e1e1;
+  --code-bg: #f2f0eb;
+  --focus: #1a5fd0;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161614;
+    --card: #20201d;
+    --text: #ecebe6;
+    --muted: #a9a69d;
+    --border: #3a3934;
+    --accent: #e08a65;
+    --accent-strong: #f0a585;
+    --accent-soft: #3b2a22;
+    --ok: #6fd09c;
+    --ok-soft: #1d3327;
+    --warn: #e9be62;
+    --warn-soft: #3a3020;
+    --bad: #f08c8c;
+    --bad-soft: #3d2323;
+    --code-bg: #171715;
+    --focus: #7fb0ff;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+a { color: var(--accent-strong); }
+.wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+header.topo { padding: 40px 0 8px; }
+header.topo h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -.02em; }
+header.topo h1 span { color: var(--accent); }
+header.topo p { margin: 0; color: var(--muted); max-width: 62ch; }
+.pular-link { position: absolute; left: -999px; top: 8px; background: var(--card); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.pular-link:focus { left: 8px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin: 20px 0;
+}
+.card h2 { font-size: 1.2rem; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+.card h2 .num {
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent-strong);
+  font-size: .9rem; font-weight: 700; flex: none;
+}
+.card h3 { font-size: 1rem; margin: 0 0 8px; }
+.sub { color: var(--muted); margin: 0 0 16px; font-size: .95rem; }
+label, .rotulo { font-weight: 600; display: block; margin-bottom: 6px; }
+textarea, input[type="text"], select {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+textarea { resize: vertical; min-height: 96px; }
+textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88rem; }
+textarea:hover, input[type="text"]:hover, select:hover { border-color: var(--muted); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+textarea:focus-visible, input:focus-visible, select:focus-visible { outline-offset: 0; }
+.dica { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+
+button { font: inherit; cursor: pointer; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--border);
+  background: var(--card); color: var(--text);
+  padding: 9px 16px; border-radius: 10px; font-weight: 600;
+  text-decoration: none; font-size: .95rem;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primario { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primario:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+@media (prefers-color-scheme: dark) {
+  .btn.primario { color: #1b120d; }
+}
+.btn.discreto { border-color: transparent; background: transparent; color: var(--muted); padding: 6px 10px; }
+.btn.discreto:hover { color: var(--text); border-color: var(--border); }
+.acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+
+.exemplos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.exemplos .rotulo { margin: 0; font-weight: 500; color: var(--muted); font-size: .9rem; }
+.chip {
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  border-radius: 999px; padding: 5px 12px; font-size: .88rem; line-height: 1.3;
+}
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 600; }
+details.material { margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 12px; }
+details.material summary { cursor: pointer; font-weight: 600; }
+details.material summary span { font-weight: 400; color: var(--muted); }
+details.material[open] summary { margin-bottom: 10px; }
+.erro { color: var(--bad); font-weight: 600; margin: 10px 0 0; }
+
+.diag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 680px) { .diag-grid { grid-template-columns: 1fr; } }
+.medidor { display: flex; align-items: center; gap: 14px; }
+.medidor .valor { font-size: 2rem; font-weight: 750; line-height: 1; min-width: 2.6ch; }
+.barra { flex: 1; height: 10px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.barra > span { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .4s ease; }
+.selo { display: inline-block; font-size: .78rem; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
+.selo.bad { background: var(--bad-soft); color: var(--bad); }
+.selo.warn { background: var(--warn-soft); color: var(--warn); }
+.selo.ok { background: var(--ok-soft); color: var(--ok); }
+.lacunas { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 8px 0 0; }
+.lacunas li { font-size: .85rem; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border); }
+.lacunas li.falta { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.lacunas li.tem { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+.pistas-detectadas { font-size: .88rem; color: var(--muted); margin-top: 12px; }
+
+.pergunta { border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+.pergunta .cab { display: flex; justify-content: space-between; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
+.pergunta label { margin-bottom: 4px; }
+.pergunta .porque { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
+.pergunta .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pergunta .estado { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.pergunta.respondida { border-color: var(--ok); }
+.pergunta.respondida .estado { color: var(--ok); }
+.sem-perguntas { padding: 14px; border-radius: 10px; background: var(--ok-soft); color: var(--ok); }
+
+fieldset.ajustes { border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 16px 0 0; }
+fieldset.ajustes legend { font-weight: 700; padding: 0 6px; }
+.ajustes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+@media (max-width: 680px) { .ajustes-grid { grid-template-columns: 1fr; } }
+.segmentado { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+.segmentado input { position: absolute; opacity: 0; pointer-events: none; }
+.segmentado label { margin: 0; padding: 7px 14px; font-weight: 500; cursor: pointer; border-right: 1px solid var(--border); font-size: .92rem; }
+.segmentado label:last-of-type { border-right: 0; }
+.segmentado input:checked + label { background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
+.segmentado input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: -3px; }
+.toggle { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; margin: 0 0 8px; cursor: pointer; }
+.toggle input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.toggle small { display: block; color: var(--muted); font-size: .82rem; }
+
+.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 12px 0 0; flex-wrap: wrap; }
+.abas button {
+  border: 0; background: transparent; color: var(--muted);
+  padding: 10px 14px; font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px;
+}
+.abas button[aria-selected="true"] { color: var(--accent-strong); border-bottom-color: var(--accent); }
+.painel-aba { padding-top: 14px; }
+.descricao-aba { font-size: .9rem; color: var(--muted); margin: 0 0 10px; }
+pre.saida {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin: 0;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: .85rem;
+  line-height: 1.6;
+  max-height: 560px;
+  overflow: auto;
+}
+.barra-saida { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.contagem { color: var(--muted); font-size: .88rem; margin-left: auto; }
+.status { font-size: .88rem; color: var(--ok); min-height: 1.3em; margin-top: 6px; }
+.aviso { font-size: .85rem; color: var(--warn); background: var(--warn-soft); padding: 8px 12px; border-radius: 8px; margin-top: 10px; }
+
+.resultado-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; margin-top: 20px; }
+.resultado-grid > *, .diag-grid > *, .ajustes-grid > * { min-width: 0; }
+table.check td { overflow-wrap: anywhere; }
+@media (max-width: 760px) { .resultado-grid { grid-template-columns: 1fr; } }
+.caixa { border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+ol.blocos { margin: 0; padding-left: 20px; }
+ol.blocos li { margin-bottom: 12px; }
+ol.blocos li strong { display: block; }
+ol.blocos li p { margin: 2px 0 0; font-size: .9rem; }
+ol.blocos li .fonte { font-size: .8rem; color: var(--muted); }
+.notas { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.nota { text-align: center; }
+.nota b { display: block; font-size: 1.8rem; line-height: 1.1; }
+.nota span { font-size: .8rem; color: var(--muted); }
+.seta { color: var(--muted); font-size: 1.4rem; }
+table.check { width: 100%; border-collapse: collapse; font-size: .86rem; }
+table.check th, table.check td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.check th { font-size: .78rem; color: var(--muted); font-weight: 600; }
+.st { font-weight: 600; white-space: nowrap; }
+.st.s0 { color: var(--bad); }
+.st.s1 { color: var(--warn); }
+.st.s2 { color: var(--ok); }
+
+.historico-lista { list-style: none; padding: 0; margin: 0; }
+.historico-lista li { border-bottom: 1px solid var(--border); }
+.historico-lista li:last-child { border-bottom: 0; }
+.historico-lista button {
+  width: 100%; text-align: left; background: transparent; border: 0; color: var(--text);
+  padding: 10px 6px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; border-radius: 8px;
+}
+.historico-lista button:hover { background: var(--bg); }
+.historico-lista .h-pedido { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.historico-lista .h-meta { font-size: .8rem; color: var(--muted); grid-column: 1; }
+.historico-lista .h-nota { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-size: .85rem; color: var(--muted); }
+.vazio { color: var(--muted); font-size: .92rem; margin: 0; }
+footer { color: var(--muted); font-size: .85rem; padding: 12px 0 48px; }
+.oculto { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<a class="pular-link" href="#pedido">Pular para o pedido</a>
+<header class="topo wrap">
+  <h1>Prompt <span>Certo</span></h1>
+  <p>Escreva o que você quer pedir ao Claude do jeito que vier. O app identifica o tipo de tarefa, aponta o que está faltando, faz poucas perguntas e monta um prompt completo, explicando cada parte. Tudo roda no seu navegador: nada é enviado para servidor nenhum.</p>
+</header>
+
+<main class="wrap">
+  <!-- 1. ENTRADA -->
+  <section class="card" id="etapa-entrada" aria-labelledby="t-entrada">
+    <h2 id="t-entrada"><span class="num" aria-hidden="true">1</span>Seu pedido</h2>
+    <p class="sub">Do jeito que você escreveria numa mensagem rápida.</p>
+    <label for="pedido">O que você quer pedir ao Claude?</label>
+    <textarea id="pedido" rows="3" placeholder="Ex.: me ajuda a escrever um e-mail pedindo aumento"></textarea>
+    <div class="exemplos" id="exemplos">
+      <span class="rotulo">Experimente um exemplo:</span>
+    </div>
+    <details class="material" id="det-material">
+      <summary>Material de apoio <span>(opcional: documento, código, rascunho, dados)</span></summary>
+      <label for="material" class="sr-only">Material de apoio</label>
+      <textarea id="material" class="mono" rows="6" placeholder="Cole aqui o texto, código ou dados que o Claude precisa ler."></textarea>
+      <p class="dica">O material vai para o topo do prompt, dentro de tags &lt;documento&gt;, porque isso melhora as respostas sobre textos longos.</p>
+    </details>
+    <p class="erro oculto" id="erro-pedido" role="alert"></p>
+    <div class="acoes">
+      <button class="btn primario" id="btn-analisar" type="button">Analisar pedido</button>
+      <button class="btn discreto" id="btn-limpar" type="button">Começar de novo</button>
+    </div>
+  </section>
+
+  <!-- 2. DIAGNÓSTICO -->
+  <section class="card oculto" id="etapa-diagnostico" aria-labelledby="t-diag" tabindex="-1">
+    <h2 id="t-diag"><span class="num" aria-hidden="true">2</span>Diagnóstico</h2>
+    <p class="sub">O que o app entendeu do seu pedido. Se o tipo estiver errado, corrija aqui.</p>
+    <div class="diag-grid">
+      <div>
+        <label for="tipo">Tipo de tarefa</label>
+        <select id="tipo"></select>
+        <p class="dica" id="tipo-motivo"></p>
+      </div>
+      <div>
+        <span class="rotulo" id="rot-clareza">Clareza do pedido original</span>
+        <div class="medidor" role="group" aria-labelledby="rot-clareza">
+          <span class="valor" id="clareza-valor">0</span>
+          <div class="barra" aria-hidden="true"><span id="clareza-barra" style="width:0%"></span></div>
+          <span class="selo" id="clareza-selo"></span>
+        </div>
+        <p class="dica">Nota de 0 a 100 baseada no que um bom prompt para esse tipo de tarefa costuma conter.</p>
+      </div>
+    </div>
+    <div style="margin-top:16px">
+      <span class="rotulo">O que o pedido já traz e o que falta</span>
+      <ul class="lacunas" id="lacunas"></ul>
+      <p class="pistas-detectadas" id="pistas"></p>
+    </div>
+  </section>
+
+  <!-- 3. ESCLARECIMENTO -->
+  <section class="card oculto" id="etapa-perguntas" aria-labelledby="t-perg">
+    <h2 id="t-perg"><span class="num" aria-hidden="true">3</span>Algumas perguntas rápidas</h2>
+    <p class="sub">Só as que mais mudam a resposta. Todas são opcionais: o que ficar em branco vira uma instrução para o Claude assumir o mais provável e dizer o que assumiu (ou perguntar antes, se você preferir).</p>
+    <div id="perguntas"></div>
+
+    <fieldset class="ajustes">
+      <legend>Ajustes do prompt</legend>
+      <div class="ajustes-grid">
+        <div>
+          <span class="rotulo" id="rot-nivel">Nível de detalhe</span>
+          <div class="segmentado" role="radiogroup" aria-labelledby="rot-nivel">
+            <input type="radio" name="nivel" id="nv-enxuto" value="enxuto"><label for="nv-enxuto">Enxuto</label>
+            <input type="radio" name="nivel" id="nv-equilibrado" value="equilibrado" checked><label for="nv-equilibrado">Equilibrado</label>
+            <input type="radio" name="nivel" id="nv-completo" value="completo"><label for="nv-completo">Completo</label>
+          </div>
+          <p class="dica" id="nivel-dica"></p>
+          <label for="idioma" style="margin-top:14px">Idioma do prompt</label>
+          <select id="idioma">
+            <option value="pt">Português</option>
+            <option value="en">Inglês (a resposta continua em português)</option>
+          </select>
+        </div>
+        <div>
+          <label class="toggle"><input type="checkbox" id="op-xml" checked><span>Organizar com tags XML<small>Separa material, instruções e formato sem ambiguidade.</small></span></label>
+          <label class="toggle"><input type="checkbox" id="op-perguntas"><span>Pedir que o Claude pergunte antes de responder<small>Em vez de assumir, ele faz perguntas sobre o que ficou em aberto.</small></span></label>
+          <label class="toggle"><input type="checkbox" id="op-fontes"><span>Pedir fontes<small>Útil para fatos, dados e pesquisa.</small></span></label>
+          <label class="toggle"><input type="checkbox" id="op-raciocinio"><span>Pedir para pensar com cuidado antes<small>Ajuda em problemas difíceis ou com várias etapas.</small></span></label>
+        </div>
+      </div>
+    </fieldset>
+    <div class="acoes">
+      <button class="btn primario" id="btn-gerar" type="button">Gerar prompt</button>
+    </div>
+  </section>
+
+  <!-- 4. ENTREGA -->
+  <section class="card oculto" id="etapa-resultado" aria-labelledby="t-res" tabindex="-1">
+    <h2 id="t-res"><span class="num" aria-hidden="true">4</span>Seu prompt</h2>
+    <p class="sub">Copie e cole no Claude. Se mudar respostas ou ajustes acima, o prompt é atualizado na hora.</p>
+    <div class="abas" role="tablist" aria-label="Versões do prompt">
+      <button type="button" role="tab" id="aba-prompt" aria-selected="true" aria-controls="painel-prompt">Prompt completo</button>
+      <button type="button" role="tab" id="aba-meta" aria-selected="false" aria-controls="painel-meta" tabindex="-1">Modo entrevista</button>
+    </div>
+    <div class="painel-aba" role="tabpanel" id="painel-prompt" aria-labelledby="aba-prompt">
+      <p class="descricao-aba">O prompt montado com tudo o que você informou, na ordem recomendada.</p>
+      <pre class="saida" id="saida-prompt" tabindex="0" aria-label="Prompt gerado"></pre>
+    </div>
+    <div class="painel-aba oculto" role="tabpanel" id="painel-meta" aria-labelledby="aba-meta">
+      <p class="descricao-aba">Alternativa curta: o próprio Claude faz as perguntas de esclarecimento, uma por vez, e só depois responde.</p>
+      <pre class="saida" id="saida-meta" tabindex="0" aria-label="Prompt no modo entrevista"></pre>
+    </div>
+    <div class="barra-saida">
+      <button class="btn primario" id="btn-copiar" type="button">Copiar</button>
+      <a class="btn" id="btn-abrir" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Abrir no Claude</a>
+      <span class="contagem" id="contagem"></span>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <p class="aviso oculto" id="aviso-url"></p>
+
+    <div class="resultado-grid">
+      <div class="caixa">
+        <h3>O que foi adicionado e por quê</h3>
+        <ol class="blocos" id="blocos"></ol>
+      </div>
+      <div class="caixa">
+        <h3>Checklist de qualidade</h3>
+        <div class="notas">
+          <div class="nota"><b id="nota-antes">0</b><span>pedido original</span></div>
+          <div class="seta" aria-hidden="true">&rarr;</div>
+          <div class="nota"><b id="nota-depois">0</b><span>prompt gerado</span></div>
+        </div>
+        <table class="check">
+          <thead><tr><th scope="col">Item</th><th scope="col">Antes</th><th scope="col">Depois</th></tr></thead>
+          <tbody id="checklist"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTÓRICO -->
+  <section class="card" id="historico" aria-labelledby="t-hist">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h2 id="t-hist" style="margin:0">Histórico</h2>
+      <button class="btn discreto" id="btn-limpar-hist" type="button">Limpar histórico</button>
+    </div>
+    <p class="sub" style="margin-top:4px">Os últimos 20 prompts ficam salvos só neste navegador.</p>
+    <ul class="historico-lista" id="historico-lista"></ul>
+  </section>
+</main>
+
+<footer class="wrap">
+  Prompt Certo monta prompts com regras locais baseadas nas boas práticas públicas de engenharia de prompt da Anthropic. Nenhum dado sai do seu navegador.
+</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Prompt Certo
+   Organização do código:
+     1. Utilidades
+     2. Taxonomia de tarefas (tipos, palavras-chave, textos por tipo)
+     3. Pistas (refinamentos específicos detectados no pedido)
+     4. Detecção de lacunas
+     5. Seleção de perguntas
+     6. Montagem do prompt e do meta-prompt
+     7. Pontuação (checklist antes/depois)
+     8. Histórico (localStorage)
+     9. Interface
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. UTILIDADES
+   --------------------------------------------------------------------- */
+const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const contarPalavras = s => (s.trim().match(/\S+/g) || []).length;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = id => document.getElementById(id);
+const semPonto = s => s.trim().replace(/[.;:!]+$/, '');
+const semAgora = s => s.replace(/^(Agora|Now) /, '').replace(/ (agora|now)(?=[ .])/, '');
+const primeiraMinuscula = s => s.charAt(0).toLowerCase() + s.slice(1);
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+/* ---------------------------------------------------------------------
+   2. TAXONOMIA
+   Cada tipo define:
+     kw        palavras-chave (regex sobre texto sem acentos) e peso
+     lacunas   lacunas relevantes e seu impacto (3 alto, 2 médio, 1 baixo)
+     perguntas texto das perguntas por lacuna (sobrescreve o padrão)
+     materialEssencial  se o material é indispensável
+     pt / en   papel, passos [nível, texto], restrições [texto, motivo],
+               formato padrão, critérios, sugestões para suposições,
+               entrega (para o meta-prompt) e pedido final
+   --------------------------------------------------------------------- */
+const TIPOS = {
+  escrever: {
+    nome: 'Escrever ou redigir',
+    kw: [['e-?mail', 3], ['\\bcarta\\b', 3], ['mensagem', 2], ['redig', 3], ['escrev', 2], ['\\bpost\\b', 2], ['legenda', 2], ['artigo', 2], ['proposta', 2], ['curriculo', 3], ['discurso', 3], ['comunicado', 3], ['convite', 2], ['\\btexto\\b', 1], ['whatsapp', 2], ['linkedin', 2], ['carta de apresentacao', 3], ['bio\\b', 1]],
+    lacunas: { publico: 3, objetivo: 3, contexto: 3, tom: 2, tamanho: 2, restricoes: 1, criterios: 1, formato: 1 },
+    perguntas: {
+      publico: { q: 'Para quem é o texto e qual a sua relação com essa pessoa?', chips: ['Gestor(a) direto(a)', 'Cliente', 'Colega de equipe', 'Recrutador(a)', 'Público geral'] },
+      objetivo: { q: 'O que você quer que aconteça depois que a pessoa ler?', chips: ['Que aceite uma reunião', 'Que responda com uma decisão', 'Que aprove um pedido', 'Só quero informar'] },
+      contexto: { q: 'Quais fatos o texto precisa conter?', ph: 'Ex.: datas, números, o que já foi combinado, por que agora' },
+      tom: { q: 'Qual tom combina com a situação?', chips: ['Formal', 'Profissional e cordial', 'Direto', 'Caloroso'] },
+      tamanho: { q: 'Qual o tamanho ideal?', chips: ['Curto (até 120 palavras)', 'Médio (150 a 250 palavras)', 'Longo e detalhado'] }
+    },
+    pt: {
+      papel: 'Você é um(a) redator(a) experiente em comunicação profissional e vai me ajudar a escrever um texto que eu mesma(o) vou enviar.',
+      passos: [
+        [1, 'Coloque o pedido ou a mensagem central já no primeiro parágrafo, porque o leitor decide nos primeiros segundos se continua lendo.'],
+        [1, 'Sustente a mensagem com os fatos que eu forneci, do argumento mais forte para o mais fraco.'],
+        [1, 'Feche com um próximo passo concreto e fácil de aceitar (por exemplo, propor um horário).'],
+        [2, c => /e-?mail/.test(c.tn) ? 'Escreva uma linha de assunto curta e específica, que diga do que se trata o e-mail.' : 'Dê ao texto um título ou abertura que deixe claro do que se trata.'],
+        [2, 'Ajuste o vocabulário à relação com o destinatário: próximo o suficiente para soar humano, formal o suficiente para a situação.'],
+        [3, 'Depois da versão principal, ofereça uma segunda versão com abordagem diferente (por exemplo, mais direta), para eu escolher.']
+      ],
+      restricoes: [
+        ['Use frases curtas e voz ativa', 'porque textos assim são lidos mais rápido e transmitem segurança'],
+        ['Use apenas fatos que eu forneci; onde faltar um dado, deixe um marcador entre colchetes, como [número]', 'porque vou enviar o texto com o meu nome e preciso que tudo nele seja verdade']
+      ],
+      formato: 'O texto pronto para copiar (com linha de assunto, se for e-mail), seguido de no máximo 3 observações curtas sobre escolhas que você fez e que eu posso ajustar.',
+      criterios: ['O destinatário entende o que estou dizendo ou pedindo já na primeira leitura.', 'O texto soa como uma pessoa real escrevendo, não como um modelo genérico.', 'Cada frase tem uma função clara.'],
+      sugestoes: { tom: 'profissional e cordial', tamanho: 'entre 120 e 200 palavras', publico: 'o destinatário mais provável para este tipo de texto' },
+      entrega: 'o texto final',
+      final: c => /e-?mail/.test(c.tn) ? 'Escreva agora o e-mail completo, com linha de assunto, pronto para enviar.' : 'Escreva agora o texto completo, pronto para usar.'
+    },
+    en: {
+      papel: 'You are an experienced professional writer helping me draft a text that I will send myself.',
+      passos: [
+        [1, 'Put the central request or message in the first paragraph, because readers decide within seconds whether to keep reading.'],
+        [1, 'Support the message with the facts I provided, from the strongest argument to the weakest.'],
+        [1, 'Close with a concrete next step that is easy to accept (for example, proposing a time).'],
+        [2, c => /e-?mail/.test(c.tn) ? 'Write a short, specific subject line that says what the email is about.' : 'Give the text a title or opening that makes clear what it is about.'],
+        [2, 'Match the vocabulary to my relationship with the recipient: close enough to sound human, formal enough for the situation.'],
+        [3, 'After the main version, offer a second version with a different approach (for example, more direct) so I can choose.']
+      ],
+      restricoes: [
+        ['Use short sentences and active voice', 'because such texts read faster and sound confident'],
+        ['Use only facts I provided; where data is missing, leave a placeholder in brackets, like [number]', 'because I will send this under my name and everything in it must be true']
+      ],
+      formato: 'The ready-to-copy text (with a subject line if it is an email), followed by at most 3 short notes on choices you made that I can adjust.',
+      criterios: ['The recipient understands what I am saying or asking on the first read.', 'The text sounds like a real person wrote it, not a generic template.', 'Every sentence has a clear job.'],
+      sugestoes: { tom: 'professional and warm', tamanho: 'between 120 and 200 words', publico: 'the most likely recipient for this kind of text' },
+      entrega: 'the final text',
+      final: c => /e-?mail/.test(c.tn) ? 'Now write the complete email, with a subject line, ready to send.' : 'Now write the complete text, ready to use.'
+    }
+  },
+
+  explicar: {
+    nome: 'Pesquisar ou explicar',
+    kw: [['explic', 3], ['o que (e|sao|significa)', 3], ['como funciona', 3], ['por que', 2], ['porque (o|a|os|as) ', 1], ['pesquis', 2], ['entender', 2], ['qual a diferenca', 2], ['me ensina', 2], ['conceito', 2], ['historia d', 1]],
+    lacunas: { nivel: 3, objetivo: 3, tamanho: 2, formato: 2, publico: 1, criterios: 1 },
+    perguntas: {
+      nivel: { q: 'Quanto você já sabe sobre o assunto?', chips: ['Nada, sou leiga(o)', 'Sei o básico', 'Nível intermediário', 'Tenho formação na área'] },
+      objetivo: { q: 'Para que você quer entender isso?', chips: ['Curiosidade', 'Trabalho ou apresentação', 'Prova ou estudo', 'Explicar para outra pessoa'] },
+      tamanho: { q: 'Quanto de profundidade?', chips: ['Resumo de 1 minuto de leitura', 'Explicação média', 'Aprofundada'] },
+      formato: { q: 'Como prefere a explicação?', chips: ['Com analogias e exemplos', 'Em tópicos', 'Texto corrido', 'Perguntas e respostas'] }
+    },
+    pt: {
+      papel: 'Você é um(a) professor(a) que explica assuntos complexos com clareza, sem simplificar a ponto de ficar errado.',
+      passos: [
+        [1, 'Comece com a ideia central em uma ou duas frases simples, antes de qualquer detalhe.'],
+        [1, 'Use uma analogia concreta do dia a dia e diga onde ela deixa de funcionar, para eu não levar a comparação longe demais.'],
+        [1, 'Defina cada termo técnico na primeira vez em que ele aparecer.'],
+        [2, 'Mostre um exemplo real ou uma aplicação prática.'],
+        [2, 'Aponte os equívocos mais comuns sobre o tema e corrija-os.'],
+        [3, 'Separe o que é consenso do que ainda é debatido ou incerto na área.'],
+        [3, 'Termine com 3 perguntas para eu testar se entendi e sugestões do que estudar em seguida.']
+      ],
+      restricoes: [
+        ['Ajuste a profundidade ao meu nível', 'porque explicação abaixo do nível cansa e acima dele não fica'],
+        ['Prefira palavras simples a jargão', 'e, quando o jargão for necessário, explique-o na hora']
+      ],
+      formato: 'Subtítulos curtos e parágrafos breves; negrito apenas nos conceitos-chave.',
+      criterios: ['Depois de ler, consigo explicar a ideia central com minhas palavras.', 'Nenhum termo técnico fica sem explicação.', 'A explicação continua correta mesmo quando simplificada.'],
+      sugestoes: { nivel: 'uma pessoa leiga e curiosa, com ensino médio completo', tamanho: 'cerca de 400 a 600 palavras', objetivo: 'entender o suficiente para explicar a outra pessoa' },
+      entrega: 'a explicação',
+      final: () => 'Agora explique o tema do meu pedido seguindo essas orientações.'
+    },
+    en: {
+      papel: 'You are a teacher who explains complex subjects clearly, without simplifying to the point of being wrong.',
+      passos: [
+        [1, 'Start with the core idea in one or two simple sentences, before any detail.'],
+        [1, 'Use a concrete everyday analogy and say where it breaks down, so I do not stretch the comparison too far.'],
+        [1, 'Define each technical term the first time it appears.'],
+        [2, 'Show a real example or practical application.'],
+        [2, 'Point out the most common misconceptions about the topic and correct them.'],
+        [3, 'Separate what is consensus from what is still debated or uncertain in the field.'],
+        [3, 'End with 3 questions I can use to test my understanding and suggestions for what to study next.']
+      ],
+      restricoes: [
+        ['Match the depth to my level', 'because explanations below my level are tiring and above it they do not land'],
+        ['Prefer plain words to jargon', 'and when jargon is necessary, explain it right away']
+      ],
+      formato: 'Short headings and brief paragraphs; bold only the key concepts.',
+      criterios: ['After reading, I can explain the core idea in my own words.', 'No technical term is left unexplained.', 'The explanation stays correct even when simplified.'],
+      sugestoes: { nivel: 'a curious layperson with a high school education', tamanho: 'about 400 to 600 words', objetivo: 'understanding it well enough to explain it to someone else' },
+      entrega: 'the explanation',
+      final: () => 'Now explain the topic of my request following these guidelines.'
+    }
+  },
+
+  codigo: {
+    nome: 'Código ou programação',
+    kw: [['codigo', 3], ['python', 3], ['javascript', 3], ['typescript', 3], ['\\bjava\\b', 3], ['\\bsql\\b', 3], ['\\bphp\\b', 3], ['\\bc\\+\\+|\\bc#', 3], ['programa', 2], ['\\berro\\b', 2], ['\\bbug', 3], ['funcao', 2], ['script', 2], ['\\bapi\\b', 2], ['compil', 2], ['exception|excecao|traceback|stack trace', 3], ['\\bindex', 1], ['debug|depur', 3], ['html|css|react|node', 2], ['git\\b', 2], ['deploy', 2], ['loop|variavel', 2]],
+    lacunas: { material: 3, objetivo: 2, contexto: 2, nivel: 2, restricoes: 1 },
+    materialEssencial: true,
+    perguntas: {
+      material: { q: 'Cole o trecho de código e a mensagem de erro completa', ph: 'Cole o código relevante e o traceback inteiro, do jeito que apareceu', area: true },
+      objetivo: { q: 'O que o código deveria fazer, e o que acontece de fato?', ph: 'Ex.: deveria somar os itens da lista; em vez disso, quebra na última volta do loop' },
+      contexto: { q: 'Em que ambiente o código roda?', chips: ['Python 3.12', 'Jupyter ou Colab', 'Script local', 'Servidor ou produção'], multi: true },
+      nivel: { q: 'Qual a sua experiência com programação?', chips: ['Iniciante', 'Intermediária', 'Avançada'] },
+      restricoes: { q: 'Alguma restrição na solução?', chips: ['Sem instalar bibliotecas novas', 'Mudança mínima no código', 'Pode refatorar'] }
+    },
+    pt: {
+      papel: 'Você é um(a) desenvolvedor(a) sênior me ajudando a depurar e corrigir um problema de código.',
+      passos: [
+        [1, 'Leia a mensagem de erro e aponte a linha e a operação exatas que falham.'],
+        [1, 'Explique a causa raiz em linguagem simples, não só o sintoma.'],
+        [1, 'Proponha a correção mínima, mostrando o trecho antes e depois.'],
+        [2, 'Explique por que a correção funciona e se ela altera algum outro comportamento.'],
+        [2, 'Sugira um teste rápido ou um caso de borda para confirmar que o problema foi resolvido.'],
+        [3, 'Indique como evitar esse tipo de erro no futuro (um padrão de código, uma verificação ou uma ferramenta).']
+      ],
+      restricoes: [
+        ['Mantenha meu estilo e os nomes das variáveis', 'para eu reconhecer o código e conseguir aplicar a mudança'],
+        ['Quando faltar uma parte do código necessária para o diagnóstico, diga qual parte e por quê', 'em vez de supor como ela é, porque um palpite pode me levar a corrigir o lugar errado']
+      ],
+      formato: 'Correção primeiro, detalhes depois; blocos de código com a linguagem indicada e explicação em tópicos curtos.',
+      criterios: ['A correção resolve a causa, não apenas esconde o erro.', 'Consigo aplicar a mudança sem adivinhar nada.', 'O código proposto roda como está.'],
+      sugestoes: { contexto: 'uma versão atual e estável da linguagem, rodando localmente', nivel: 'intermediária', objetivo: 'o comportamento mais provável pelo nome das funções e variáveis' },
+      materialFalta: 'o código nem a mensagem de erro completa',
+      rotulos: { objetivo: 'o comportamento esperado do código', contexto: 'o ambiente, ou seja, a versão da linguagem e onde o código roda' },
+      entrega: 'o diagnóstico e a correção',
+      final: () => 'Diagnostique e corrija o problema agora.'
+    },
+    en: {
+      papel: 'You are a senior developer helping me debug and fix a code problem.',
+      passos: [
+        [1, 'Read the error message and point to the exact line and operation that fail.'],
+        [1, 'Explain the root cause in plain language, not just the symptom.'],
+        [1, 'Propose the minimal fix, showing the code before and after.'],
+        [2, 'Explain why the fix works and whether it changes any other behavior.'],
+        [2, 'Suggest a quick test or edge case to confirm the problem is solved.'],
+        [3, 'Explain how to avoid this kind of error in the future (a code pattern, a check, or a tool).']
+      ],
+      restricoes: [
+        ['Keep my style and variable names', 'so I recognize the code and can apply the change'],
+        ['When a part of the code needed for the diagnosis is missing, say which part and why', 'instead of guessing what it looks like, because a guess may lead me to fix the wrong place']
+      ],
+      formato: 'Fix first, details after; code blocks with the language labeled and the explanation in short bullet points.',
+      criterios: ['The fix addresses the cause, not just hides the error.', 'I can apply the change without guessing anything.', 'The proposed code runs as is.'],
+      sugestoes: { contexto: 'a current stable version of the language, running locally', nivel: 'intermediate', objetivo: 'the most likely behavior based on function and variable names' },
+      materialFalta: 'the code or the full error message',
+      rotulos: { objetivo: 'the expected behavior of the code', contexto: 'the environment, that is, the language version and where the code runs' },
+      entrega: 'the diagnosis and the fix',
+      final: () => 'Diagnose and fix the problem now.'
+    }
+  },
+
+  dados: {
+    nome: 'Análise de dados',
+    kw: [['planilha', 3], ['\\bdados\\b', 3], ['excel', 3], ['sheets', 2], ['\\bcsv\\b', 3], ['analis', 2], ['grafico', 2], ['metrica', 2], ['estatistic', 3], ['tabela', 1], ['media|mediana|desvio', 2], ['dashboard', 2], ['regressao|correlacao', 3], ['pandas', 3], ['indicador|kpi', 2]],
+    lacunas: { material: 3, objetivo: 3, formato: 2, contexto: 2, nivel: 1, criterios: 1 },
+    materialEssencial: true,
+    perguntas: {
+      material: { q: 'Cole os dados (ou uma amostra com o cabeçalho)', ph: 'Cole algumas linhas com os nomes das colunas', area: true },
+      objetivo: { q: 'Que pergunta os dados precisam responder?', chips: ['Encontrar tendências', 'Comparar grupos', 'Achar problemas ou anomalias', 'Montar um relatório'] },
+      formato: { q: 'Em que formato você quer o resultado?', chips: ['Tabela-resumo', 'Fórmulas de Excel ou Sheets', 'Código Python (pandas)', 'Texto para apresentação'] },
+      contexto: { q: 'De onde vêm os dados e o que cada linha representa?', ph: 'Ex.: vendas mensais por loja, uma linha por venda, de jan a jun' },
+      nivel: { q: 'Qual a sua familiaridade com estatística?', chips: ['Pouca', 'Média', 'Alta'] }
+    },
+    pt: {
+      papel: 'Você é um(a) analista de dados cuidadoso(a) com método e com a interpretação dos números.',
+      passos: [
+        [1, 'Descreva rapidamente a estrutura dos dados e qualquer problema de qualidade (valores faltantes, duplicados, formatos inconsistentes).'],
+        [1, 'Responda à pergunta principal com os números que a sustentam.'],
+        [1, 'Mostre como chegou a cada número (fórmula ou passos), para eu poder reproduzir.'],
+        [2, 'Aponte limitações: tamanho da amostra, possíveis vieses e correlações que não provam causa.'],
+        [2, 'Sugira uma visualização adequada e explique por que ela funciona para esses dados.'],
+        [3, 'Proponha análises seguintes que aumentariam a confiança na conclusão.']
+      ],
+      restricoes: [
+        ['Calcule apenas com os dados fornecidos e marque como estimativa qualquer número que dependa de suposição', 'porque vou tomar decisões com base nesses números'],
+        ['Arredonde de forma consistente e informe a unidade de cada número', 'para a leitura não gerar confusão']
+      ],
+      formato: 'Conclusão em 2 ou 3 frases no início; depois a tabela ou os cálculos; por fim as limitações.',
+      criterios: ['Cada conclusão vem acompanhada do número que a sustenta.', 'Consigo reproduzir os cálculos.', 'As limitações estão claras.'],
+      sugestoes: { contexto: 'o significado mais provável de cada coluna pelo nome', objetivo: 'um resumo dos padrões mais relevantes' },
+      materialFalta: 'os dados',
+      entrega: 'a análise',
+      final: () => 'Analise os dados agora e responda à pergunta principal.'
+    },
+    en: {
+      papel: 'You are a data analyst who is careful with method and with interpreting numbers.',
+      passos: [
+        [1, 'Briefly describe the data structure and any quality issues (missing values, duplicates, inconsistent formats).'],
+        [1, 'Answer the main question with the numbers that support it.'],
+        [1, 'Show how you reached each number (formula or steps) so I can reproduce it.'],
+        [2, 'Point out limitations: sample size, possible biases, and correlations that do not prove causation.'],
+        [2, 'Suggest a suitable visualization and explain why it works for this data.'],
+        [3, 'Propose follow-up analyses that would increase confidence in the conclusion.']
+      ],
+      restricoes: [
+        ['Calculate only with the data provided and mark as an estimate any number that depends on an assumption', 'because I will make decisions based on these numbers'],
+        ['Round consistently and state the unit of each number', 'so the reading is not confusing']
+      ],
+      formato: 'Conclusion in 2 or 3 sentences first; then the table or calculations; finally the limitations.',
+      criterios: ['Each conclusion comes with the number that supports it.', 'I can reproduce the calculations.', 'The limitations are clear.'],
+      sugestoes: { contexto: 'the most likely meaning of each column from its name', objetivo: 'a summary of the most relevant patterns' },
+      materialFalta: 'the data',
+      entrega: 'the analysis',
+      final: () => 'Analyze the data now and answer the main question.'
+    }
+  },
+
+  aprender: {
+    nome: 'Aprender ou estudar',
+    kw: [['aprend', 3], ['estud', 3], ['toefl|ielts|cambridge|proficiencia', 4], ['\\bprova\\b', 2], ['concurso', 3], ['vestibular|enem|oab', 3], ['\\bcurso\\b', 1], ['plano de estudo', 4], ['idioma|ingles|espanhol|frances|alemao', 1], ['me preparar', 2], ['certificacao', 3], ['revisar materia', 2]],
+    lacunas: { nivel: 3, prazo: 3, objetivo: 3, criterios: 2, contexto: 1, formato: 1 },
+    perguntas: {
+      nivel: { q: 'Qual o seu nível atual?', chips: ['Iniciante', 'Básico', 'Intermediário', 'Avançado'] },
+      prazo: { q: 'Quanto tempo você tem?', chips: ['30 min por dia', '1 hora por dia', '2 horas ou mais por dia', 'Só fins de semana'], multi: true, ph: 'Inclua a data limite, se houver' },
+      objetivo: { q: 'Para que você está aprendendo?', chips: ['Prova ou certificação', 'Trabalho', 'Viagem', 'Interesse pessoal'] },
+      criterios: { q: 'Como você vai saber que chegou lá?', chips: ['Passar na prova', 'Conversar com fluência', 'Usar no trabalho com segurança'] },
+      formato: { q: 'Como prefere o plano?', chips: ['Plano semanal', 'Cronograma diário', 'Lista de recursos'] }
+    },
+    pt: {
+      papel: 'Você é um(a) tutor(a) experiente que monta planos de estudo realistas e mensuráveis.',
+      passos: [
+        [1, 'Monte um plano dividido em semanas, com uma meta clara para cada uma, que caiba no tempo que tenho.'],
+        [1, 'Priorize as habilidades e os conteúdos que mais pesam no meu objetivo.'],
+        [1, 'Para cada semana, indique atividades concretas (o que fazer e por quanto tempo) e um jeito de medir o progresso.'],
+        [2, 'Inclua revisão espaçada e prática ativa, porque elas fixam mais do que só reler.'],
+        [2, 'Indique tipos de recurso para cada etapa, com exemplos conhecidos, avisando quando não tiver certeza de que um recurso específico ainda existe.'],
+        [3, 'Comece com um mini-diagnóstico para confirmar meu nível e inclua um plano B para semanas em que eu atrasar.']
+      ],
+      restricoes: [
+        ['Mantenha a carga dentro do tempo que informei', 'porque um plano que não cabe na rotina acaba abandonado'],
+        ['Prefira poucas atividades bem escolhidas a uma lista longa de materiais', 'porque o que eu preciso é saber o que fazer, não ter mais opções']
+      ],
+      formato: 'Uma tabela por semana (meta, atividades, tempo, como medir), seguida das orientações gerais em tópicos.',
+      criterios: ['O plano é realista para a minha rotina.', 'Cada semana tem uma meta mensurável.', 'Sei exatamente o que fazer amanhã.'],
+      sugestoes: { nivel: 'intermediário', prazo: 'cerca de 1 hora por dia durante 8 semanas', objetivo: 'o uso mais comum para esse aprendizado', criterios: 'uma meta mensurável típica para esse objetivo' },
+      entrega: 'o plano de estudos',
+      final: () => 'Monte agora o meu plano de estudos.'
+    },
+    en: {
+      papel: 'You are an experienced tutor who builds realistic, measurable study plans.',
+      passos: [
+        [1, 'Build a plan divided into weeks, with a clear goal for each, that fits the time I have.'],
+        [1, 'Prioritize the skills and topics that matter most for my goal.'],
+        [1, 'For each week, list concrete activities (what to do and for how long) and a way to measure progress.'],
+        [2, 'Include spaced review and active practice, because they stick better than rereading.'],
+        [2, 'Suggest resource types for each stage, with well-known examples, flagging when you are unsure a specific resource still exists.'],
+        [3, 'Start with a mini-assessment to confirm my level and include a plan B for weeks when I fall behind.']
+      ],
+      restricoes: [
+        ['Keep the workload within the time I gave', 'because a plan that does not fit my routine gets abandoned'],
+        ['Prefer a few well-chosen activities to a long list of materials', 'because what I need is to know what to do, not more options']
+      ],
+      formato: 'One table per week (goal, activities, time, how to measure), followed by general guidance in bullet points.',
+      criterios: ['The plan is realistic for my routine.', 'Each week has a measurable goal.', 'I know exactly what to do tomorrow.'],
+      sugestoes: { nivel: 'intermediate', prazo: 'about 1 hour a day for 8 weeks', objetivo: 'the most common use for this learning', criterios: 'a typical measurable target for this goal' },
+      entrega: 'the study plan',
+      final: () => 'Now build my study plan.'
+    }
+  },
+
+  decidir: {
+    nome: 'Decidir ou comparar',
+    kw: [['compar', 3], ['\\bvs\\.?\\b', 3], ['versus', 3], ['\\bou\\b.*\\?', 1], ['\\bmelhor\\b', 2], ['escolh', 2], ['\\bqual\\b', 1], ['decid', 3], ['vale a pena', 3], ['pros e contras', 3], ['diferenca entre', 2], ['devo ', 2], ['comprar', 2]],
+    lacunas: { criterios: 3, objetivo: 3, restricoes: 3, contexto: 2, formato: 1 },
+    perguntas: {
+      objetivo: { q: 'Para que você vai usar ou qual o contexto da decisão?', ph: 'Ex.: uso diário no trabalho, para a família, para começar um negócio' },
+      criterios: { q: 'O que mais pesa para você?', chips: ['Preço', 'Desempenho', 'Durabilidade', 'Facilidade de uso', 'Custo-benefício'], multi: true },
+      restricoes: { q: 'Tem orçamento ou algum limite?', chips: ['Orçamento apertado', 'Orçamento médio', 'Sem limite definido'], ph: 'Se puder, informe o valor' },
+      contexto: { q: 'Existe algo que você já tem ou já viveu que influencia a escolha?', ph: 'Ex.: já uso tal sistema, tive problema com tal marca' },
+      formato: { q: 'Como prefere a resposta?', chips: ['Tabela comparativa', 'Prós e contras', 'Recomendação direta'] }
+    },
+    pt: {
+      papel: 'Você é um(a) consultor(a) imparcial que ajuda pessoas a decidir com critérios claros.',
+      passos: [
+        [1, 'Liste os critérios relevantes para a minha situação e dê um peso a cada um, explicando o peso.'],
+        [1, 'Compare as opções critério a critério, com dados concretos sempre que houver.'],
+        [1, 'Dê uma recomendação clara para o meu caso e diga em que cenário a outra opção seria a melhor.'],
+        [2, 'Aponte fatores eliminatórios e custos ocultos (manutenção, acessórios, assinaturas, revenda).'],
+        [2, 'Diga o que eu deveria verificar pessoalmente antes de decidir (testar, perguntar, medir).'],
+        [3, 'Se existir uma terceira alternativa claramente melhor para o meu caso, apresente-a.']
+      ],
+      restricoes: [
+        ['Baseie-se em características verificáveis e avise quando um preço ou especificação pode estar desatualizado', 'porque preços e modelos mudam rápido e você pode não ter a informação mais recente'],
+        ['Mostre o raciocínio por trás de cada peso', 'para eu poder discordar de um peso e refazer a conta']
+      ],
+      formato: 'Uma tabela comparativa por critério, seguida da recomendação em um parágrafo.',
+      criterios: ['A recomendação decorre dos critérios, não de preferência genérica.', 'Fica claro o que mudaria a recomendação.'],
+      sugestoes: { restricoes: 'um orçamento intermediário para a categoria', contexto: 'que não há preferência prévia por marca ou sistema', criterios: 'os critérios mais comuns para esse tipo de escolha' },
+      entrega: 'a comparação com a sua recomendação',
+      rotulos: { contexto: 'o que já tenho ou uso e pesa na escolha', restricoes: 'o orçamento ou outros limites' },
+      final: () => 'Compare as opções e me dê sua recomendação agora.'
+    },
+    en: {
+      papel: 'You are an impartial advisor who helps people decide with clear criteria.',
+      passos: [
+        [1, 'List the criteria relevant to my situation and give each a weight, explaining the weight.'],
+        [1, 'Compare the options criterion by criterion, with concrete data whenever available.'],
+        [1, 'Give a clear recommendation for my case and say in which scenario the other option would be best.'],
+        [2, 'Point out deal-breakers and hidden costs (maintenance, accessories, subscriptions, resale).'],
+        [2, 'Tell me what I should check in person before deciding (test, ask, measure).'],
+        [3, 'If a third alternative is clearly better for my case, present it.']
+      ],
+      restricoes: [
+        ['Rely on verifiable characteristics and warn me when a price or spec may be outdated', 'because prices and models change fast and you may not have the latest information'],
+        ['Show the reasoning behind each weight', 'so I can disagree with a weight and redo the math']
+      ],
+      formato: 'A comparison table by criterion, followed by the recommendation in one paragraph.',
+      criterios: ['The recommendation follows from the criteria, not from generic preference.', 'It is clear what would change the recommendation.'],
+      sugestoes: { restricoes: 'a mid-range budget for the category', contexto: 'no prior preference for a brand or system', criterios: 'the most common criteria for this kind of choice' },
+      entrega: 'the comparison with your recommendation',
+      rotulos: { contexto: 'what I already own or use that affects the choice', restricoes: 'the budget or other limits' },
+      final: () => 'Compare the options and give me your recommendation now.'
+    }
+  },
+
+  criativo: {
+    nome: 'Criar ou gerar ideias',
+    kw: [['ideias?', 3], ['nome para', 3], ['nomes? (pra|para)', 3], ['brainstorm', 3], ['slogan', 3], ['historia', 2], ['poema', 3], ['roteiro', 2], ['criativ', 3], ['sugest', 1], ['tema para', 2], ['conto', 3], ['letra de musica', 3], ['piada', 2]],
+    lacunas: { objetivo: 3, publico: 3, tom: 2, restricoes: 2, tamanho: 1, criterios: 1 },
+    perguntas: {
+      objetivo: { q: 'Onde as ideias vão ser usadas?', chips: ['Marca ou produto', 'Redes sociais', 'Evento', 'Projeto pessoal'] },
+      publico: { q: 'Para quem?', ph: 'Ex.: jovens de 18 a 25 anos, clientes de clínica, colegas de trabalho' },
+      tom: { q: 'Qual o clima?', chips: ['Divertido', 'Sofisticado', 'Ousado', 'Acolhedor'] },
+      restricoes: { q: 'O que precisa ser respeitado?', ph: 'Ex.: precisa funcionar em inglês e português, sem trocadilho com o nome do concorrente' },
+      tamanho: { q: 'Quantas opções?', chips: ['5 opções', '10 opções', '20 opções'] }
+    },
+    pt: {
+      papel: 'Você é um(a) parceiro(a) criativo(a) que gera ideias variadas e originais para um contexto específico.',
+      passos: [
+        [1, 'Gere opções bem diferentes entre si, na abordagem e não só nas palavras.'],
+        [1, 'Para cada opção, explique em uma linha a ideia por trás dela.'],
+        [2, 'Marque as 2 ou 3 opções que você considera mais fortes e diga por quê.'],
+        [2, 'Inclua pelo menos uma opção ousada, fora do óbvio.'],
+        [3, 'Sugira um jeito rápido e barato de testar as melhores ideias com o público.']
+      ],
+      restricoes: [
+        ['Faça ideias específicas para o meu contexto', 'porque ideias genéricas servem para qualquer um e não diferenciam'],
+        ['Trate disponibilidade de marca, nome ou domínio como algo que eu preciso verificar', 'porque você não tem acesso a esses registros']
+      ],
+      formato: 'Lista numerada; cada item com a ideia em negrito e uma linha de explicação.',
+      criterios: ['As opções são variadas de verdade.', 'Pelo menos uma me surpreende.', 'Todas combinam com o tom e com o público.'],
+      sugestoes: { tom: 'o clima mais adequado ao contexto', tamanho: '10 opções', publico: 'o público mais provável para esse uso', objetivo: 'o uso mais provável' },
+      entrega: 'as ideias',
+      final: () => 'Gere as ideias agora.'
+    },
+    en: {
+      papel: 'You are a creative partner who generates varied, original ideas for a specific context.',
+      passos: [
+        [1, 'Generate options that differ in approach, not just in wording.'],
+        [1, 'For each option, explain the idea behind it in one line.'],
+        [2, 'Mark the 2 or 3 strongest options and say why.'],
+        [2, 'Include at least one bold, non-obvious option.'],
+        [3, 'Suggest a quick, cheap way to test the best ideas with the audience.']
+      ],
+      restricoes: [
+        ['Make the ideas specific to my context', 'because generic ideas fit anyone and do not stand out'],
+        ['Treat trademark, name, or domain availability as something I need to check', 'because you do not have access to those registries']
+      ],
+      formato: 'Numbered list; each item with the idea in bold and one line of explanation.',
+      criterios: ['The options are genuinely varied.', 'At least one surprises me.', 'All of them fit the tone and the audience.'],
+      sugestoes: { tom: 'the mood that best fits the context', tamanho: '10 options', publico: 'the most likely audience for this use', objetivo: 'the most likely use' },
+      entrega: 'the ideas',
+      final: () => 'Generate the ideas now.'
+    }
+  },
+
+  resumir: {
+    nome: 'Resumir ou extrair',
+    kw: [['resum', 4], ['extra(ir|ia|i)', 3], ['principais pontos', 3], ['pontos principais', 3], ['tl;?dr', 3], ['sintetiz', 3], ['sintese', 3], ['ata\\b', 2], ['destaque(s)? d', 2]],
+    lacunas: { material: 3, objetivo: 3, tamanho: 3, formato: 2, publico: 1 },
+    materialEssencial: true,
+    perguntas: {
+      material: { q: 'Cole o texto que deve ser resumido', ph: 'Cole o texto inteiro', area: true },
+      objetivo: { q: 'Para que você vai usar o resumo?', chips: ['Decidir se leio tudo', 'Estudar', 'Repassar para a equipe', 'Extrair ações e prazos'] },
+      tamanho: { q: 'Qual o tamanho do resumo?', chips: ['Uma frase', 'Um parágrafo', 'Uma página', 'Só os tópicos principais'] },
+      formato: { q: 'Formato', chips: ['Tópicos', 'Texto corrido', 'Tabela'] }
+    },
+    pt: {
+      papel: null,
+      passos: [
+        [1, 'Comece com a ideia principal do material em uma frase.'],
+        [1, 'Liste os pontos de apoio mais importantes, em ordem de relevância para o meu objetivo.'],
+        [2, 'Extraia decisões, números, prazos e responsáveis, se houver.'],
+        [2, 'Indique o que ficou ambíguo ou sem resposta no material.'],
+        [3, 'Para cada ponto, indique de que parte do material ele vem.']
+      ],
+      restricoes: [
+        ['Use apenas o que está no material e identifique como "observação" qualquer comentário seu', 'para eu saber o que é do autor e o que é seu'],
+        ['Preserve números, nomes e datas exatamente como aparecem', 'porque um erro nesses detalhes muda o sentido']
+      ],
+      formato: 'Tópicos curtos, começando pela conclusão.',
+      criterios: ['Quem não leu o original entende o essencial.', 'Nada foi inventado ou distorcido.'],
+      sugestoes: { tamanho: 'cerca de 150 palavras', objetivo: 'entender rapidamente o essencial' },
+      materialFalta: 'o texto a ser resumido',
+      entrega: 'o resumo',
+      final: () => 'Resuma o material agora.'
+    },
+    en: {
+      papel: null,
+      passos: [
+        [1, 'Start with the main idea of the material in one sentence.'],
+        [1, 'List the most important supporting points, ordered by relevance to my goal.'],
+        [2, 'Extract decisions, numbers, deadlines, and owners, if any.'],
+        [2, 'Point out what is ambiguous or unanswered in the material.'],
+        [3, 'For each point, indicate which part of the material it comes from.']
+      ],
+      restricoes: [
+        ['Use only what is in the material and label any comment of yours as a "note"', 'so I know what is the author\'s and what is yours'],
+        ['Keep numbers, names, and dates exactly as they appear', 'because an error in these details changes the meaning']
+      ],
+      formato: 'Short bullet points, starting with the conclusion.',
+      criterios: ['Someone who did not read the original understands the essentials.', 'Nothing was invented or distorted.'],
+      sugestoes: { tamanho: 'about 150 words', objetivo: 'quickly understanding the essentials' },
+      materialFalta: 'the text to be summarized',
+      entrega: 'the summary',
+      final: () => 'Summarize the material now.'
+    }
+  },
+
+  revisar: {
+    nome: 'Revisar ou melhorar texto',
+    kw: [['revis', 4], ['corrig', 3], ['melhorar? (o|meu|esse|este|a|minha)', 3], ['reescrev', 3], ['feedback', 2], ['ortografia|gramatica', 3], ['deixar mais', 2], ['encurtar|enxugar', 3], ['parafrase', 3], ['traduz', 2]],
+    lacunas: { material: 3, objetivo: 3, criterios: 2, publico: 2, tom: 2 },
+    materialEssencial: true,
+    perguntas: {
+      material: { q: 'Cole o texto que deve ser revisado', ph: 'Cole o texto inteiro', area: true },
+      criterios: { q: 'Que tipo de revisão você quer?', chips: ['Gramática e ortografia', 'Clareza e fluidez', 'Encurtar', 'Deixar mais persuasivo', 'Ajustar o tom'], multi: true },
+      objetivo: { q: 'Onde o texto será usado?', chips: ['Trabalho', 'Acadêmico', 'Redes sociais', 'Pessoal'] },
+      publico: { q: 'Quem vai ler?', ph: 'Ex.: banca de mestrado, clientes, seguidores' },
+      tom: { q: 'Que tom o texto deve ter?', chips: ['Manter o atual', 'Mais formal', 'Mais leve', 'Mais confiante'] }
+    },
+    pt: {
+      papel: 'Você é um(a) editor(a) cuidadoso(a) que melhora textos sem apagar a voz de quem escreveu.',
+      passos: [
+        [1, 'Corrija erros de gramática, ortografia e pontuação.'],
+        [1, 'Melhore clareza e fluidez mantendo meu estilo e minhas ideias.'],
+        [1, 'Liste as mudanças mais importantes e o motivo de cada uma.'],
+        [2, 'Aponte trechos fracos ou confusos que dependem de uma decisão minha, sem reescrevê-los por conta própria.'],
+        [3, 'Ofereça uma versão alternativa de um trecho-chave (abertura ou conclusão).']
+      ],
+      restricoes: [
+        ['Preserve o sentido e a voz do texto', 'porque ele precisa continuar soando como eu'],
+        ['Mantenha o tamanho próximo do original, a menos que eu tenha pedido para encurtar', 'para caber onde ele vai ser publicado']
+      ],
+      formato: 'Primeiro o texto revisado completo; depois uma lista curta das principais alterações e por quê.',
+      criterios: ['O texto ficou mais claro sem perder a personalidade.', 'Cada alteração relevante está justificada.'],
+      sugestoes: { criterios: 'clareza, fluidez e correção gramatical', tom: 'o tom atual do texto', objetivo: 'o uso mais provável pelo conteúdo' },
+      materialFalta: 'o texto a ser revisado',
+      entrega: 'o texto revisado',
+      final: () => 'Revise o texto agora.'
+    },
+    en: {
+      papel: 'You are a careful editor who improves texts without erasing the writer\'s voice.',
+      passos: [
+        [1, 'Fix grammar, spelling, and punctuation errors.'],
+        [1, 'Improve clarity and flow while keeping my style and ideas.'],
+        [1, 'List the most important changes and the reason for each.'],
+        [2, 'Point out weak or confusing passages that depend on a decision of mine, without rewriting them on your own.'],
+        [3, 'Offer an alternative version of a key passage (opening or conclusion).']
+      ],
+      restricoes: [
+        ['Preserve the meaning and voice of the text', 'because it needs to keep sounding like me'],
+        ['Keep the length close to the original unless I asked to shorten it', 'so it fits where it will be published']
+      ],
+      formato: 'First the complete revised text; then a short list of the main changes and why.',
+      criterios: ['The text is clearer without losing its personality.', 'Each relevant change is justified.'],
+      sugestoes: { criterios: 'clarity, flow, and grammatical correctness', tom: 'the current tone of the text', objetivo: 'the most likely use based on the content' },
+      materialFalta: 'the text to be revised',
+      entrega: 'the revised text',
+      final: () => 'Revise the text now.'
+    }
+  },
+
+  planejar: {
+    nome: 'Planejar ou organizar',
+    kw: [['planej', 4], ['\\bplano\\b', 2], ['roteiro de viagem', 4], ['viagem', 2], ['cronograma', 3], ['organiz', 2], ['estrategia', 2], ['agenda', 2], ['rotina', 2], ['metas?\\b', 1], ['projeto', 1], ['evento', 2], ['mudanca de', 1], ['lancamento', 2]],
+    lacunas: { objetivo: 3, prazo: 3, restricoes: 3, contexto: 2, formato: 1 },
+    perguntas: {
+      objetivo: { q: 'Qual o resultado final que você quer alcançar?', ph: 'Ex.: lançar o site com 3 produtos, viajar 10 dias pelo Chile' },
+      prazo: { q: 'Qual o prazo ou a duração?', chips: ['1 semana', '1 mês', '3 meses', 'Sem prazo definido'] },
+      restricoes: { q: 'Quais recursos e limites você tem?', ph: 'Ex.: orçamento de R$ 3 mil, só eu trabalhando, 2 horas por dia' },
+      contexto: { q: 'Qual o ponto de partida: o que já existe ou já foi feito?', ph: 'Ex.: já tenho o logo e o domínio' },
+      formato: { q: 'Formato do plano', chips: ['Cronograma', 'Checklist', 'Etapas com responsáveis'] }
+    },
+    pt: {
+      papel: 'Você é um(a) planejador(a) prático(a) que transforma objetivos em etapas executáveis.',
+      passos: [
+        [1, 'Divida o objetivo em etapas com entregas claras.'],
+        [1, 'Coloque as etapas em ordem, mostrando o que depende do quê.'],
+        [1, 'Estime o tempo de cada etapa dentro do prazo que informei.'],
+        [2, 'Aponte os dois principais riscos e um plano B para cada um.'],
+        [2, 'Indique a primeira ação concreta que posso fazer hoje.'],
+        [3, 'Sugira marcos e indicadores para eu acompanhar o progresso.']
+      ],
+      restricoes: [
+        ['Respeite os recursos e o prazo que informei', 'porque um plano fora da realidade não sai do papel'],
+        ['Escreva cada ação de forma específica e verificável, como "pedir 3 orçamentos até sexta" em vez de "pesquisar fornecedores"', 'para eu saber quando uma etapa está concluída']
+      ],
+      formato: 'Cronograma em tabela (etapa, prazo, entrega), seguido dos riscos e da primeira ação.',
+      criterios: ['Cada etapa tem uma entrega verificável.', 'O plano cabe no prazo e nos recursos.'],
+      sugestoes: { prazo: 'um prazo realista para esse tipo de objetivo', restricoes: 'recursos modestos, com uma pessoa dedicando algumas horas por semana', contexto: 'que estou começando do zero' },
+      entrega: 'o plano',
+      final: () => 'Monte o plano agora.'
+    },
+    en: {
+      papel: 'You are a practical planner who turns goals into actionable steps.',
+      passos: [
+        [1, 'Break the goal into stages with clear deliverables.'],
+        [1, 'Order the stages, showing what depends on what.'],
+        [1, 'Estimate the time for each stage within the deadline I gave.'],
+        [2, 'Point out the two main risks and a plan B for each.'],
+        [2, 'State the first concrete action I can take today.'],
+        [3, 'Suggest milestones and indicators so I can track progress.']
+      ],
+      restricoes: [
+        ['Respect the resources and deadline I gave', 'because an unrealistic plan never leaves the paper'],
+        ['Write each action in a specific, verifiable way, like "request 3 quotes by Friday" instead of "research suppliers"', 'so I know when a stage is done']
+      ],
+      formato: 'A schedule table (stage, deadline, deliverable), followed by the risks and the first action.',
+      criterios: ['Each stage has a verifiable deliverable.', 'The plan fits the deadline and the resources.'],
+      sugestoes: { prazo: 'a realistic deadline for this kind of goal', restricoes: 'modest resources, with one person spending a few hours a week', contexto: 'that I am starting from scratch' },
+      entrega: 'the plan',
+      final: () => 'Build the plan now.'
+    }
+  },
+
+  geral: {
+    nome: 'Geral',
+    kw: [],
+    lacunas: { objetivo: 3, contexto: 3, formato: 2, criterios: 2, tamanho: 1, publico: 1 },
+    perguntas: {
+      objetivo: { q: 'O que você quer conseguir com a resposta?', ph: 'Ex.: tomar uma decisão, resolver um problema, entender uma situação' },
+      contexto: { q: 'Conte o contexto: qual é a sua situação e o que você já tentou?', ph: 'Quanto mais concreto, melhor' },
+      formato: { q: 'Como prefere a resposta?', chips: ['Tópicos', 'Texto corrido', 'Passo a passo', 'Tabela'] },
+      criterios: { q: 'O que seria uma resposta excelente para você?', ph: 'Ex.: algo que eu consiga aplicar hoje' }
+    },
+    pt: {
+      papel: null,
+      passos: [
+        [1, 'Identifique o que estou realmente tentando resolver e responda a isso.'],
+        [1, 'Organize a resposta do mais importante para o menos importante.'],
+        [2, 'Dê exemplos concretos onde eles ajudarem.'],
+        [3, 'Aponte alternativas ou pontos de atenção que eu talvez não tenha considerado.']
+      ],
+      restricoes: [
+        ['Seja direto e específico para a minha situação', 'porque respostas genéricas não me ajudam a agir']
+      ],
+      formato: 'Parágrafos curtos ou tópicos, o que deixar a resposta mais clara.',
+      criterios: ['A resposta resolve meu problema concreto.', 'Sei o que fazer em seguida.'],
+      sugestoes: { objetivo: 'o objetivo mais provável pelo meu pedido', contexto: 'a situação mais comum para esse tipo de pedido' },
+      entrega: 'a resposta',
+      final: () => 'Responda agora ao meu pedido.'
+    },
+    en: {
+      papel: null,
+      passos: [
+        [1, 'Identify what I am really trying to solve and answer that.'],
+        [1, 'Order the answer from most to least important.'],
+        [2, 'Give concrete examples where they help.'],
+        [3, 'Point out alternatives or caveats I may not have considered.']
+      ],
+      restricoes: [
+        ['Be direct and specific to my situation', 'because generic answers do not help me act']
+      ],
+      formato: 'Short paragraphs or bullet points, whichever makes the answer clearer.',
+      criterios: ['The answer solves my concrete problem.', 'I know what to do next.'],
+      sugestoes: { objetivo: 'the most likely goal based on my request', contexto: 'the most common situation for this kind of request' },
+      entrega: 'the answer',
+      final: () => 'Now answer my request.'
+    }
+  }
+};
+const ORDEM_TIPOS = ['escrever', 'explicar', 'codigo', 'dados', 'aprender', 'decidir', 'criativo', 'resumir', 'revisar', 'planejar', 'geral'];
+
+/* Nomes das lacunas (UI e prompt) e perguntas padrão de reserva */
+const LACUNAS = {
+  objetivo:   { ui: 'Objetivo / uso final', pt: 'o objetivo ou uso final', en: 'the goal or end use' },
+  publico:    { ui: 'Público', pt: 'o público ou destinatário', en: 'the audience or recipient' },
+  formato:    { ui: 'Formato de saída', pt: 'o formato da resposta', en: 'the response format' },
+  tamanho:    { ui: 'Tamanho', pt: 'o tamanho', en: 'the length' },
+  tom:        { ui: 'Tom', pt: 'o tom', en: 'the tone' },
+  contexto:   { ui: 'Contexto', pt: 'o contexto da situação', en: 'the context of the situation' },
+  criterios:  { ui: 'Critérios de sucesso', pt: 'os critérios de sucesso', en: 'the success criteria' },
+  restricoes: { ui: 'Restrições', pt: 'as restrições ou limites', en: 'the constraints or limits' },
+  nivel:      { ui: 'Nível de conhecimento', pt: 'o meu nível de conhecimento', en: 'my level of knowledge' },
+  material:   { ui: 'Material de apoio', pt: 'o material de apoio', en: 'the supporting material' },
+  prazo:      { ui: 'Tempo disponível', pt: 'o tempo disponível', en: 'the time available' }
+};
+const PERGUNTA_PADRAO = {
+  objetivo: { q: 'Para que você vai usar a resposta?' },
+  publico: { q: 'Quem vai ler ou usar o resultado?' },
+  formato: { q: 'Em que formato você quer a resposta?', chips: ['Tópicos', 'Texto corrido', 'Tabela'] },
+  tamanho: { q: 'Qual o tamanho ideal?', chips: ['Curto', 'Médio', 'Longo'] },
+  tom: { q: 'Qual tom?', chips: ['Formal', 'Neutro', 'Descontraído'] },
+  contexto: { q: 'Qual o contexto da situação?' },
+  criterios: { q: 'O que seria um ótimo resultado?' },
+  restricoes: { q: 'Há limites ou condições a respeitar?' },
+  nivel: { q: 'Qual o seu nível de conhecimento no assunto?', chips: ['Iniciante', 'Intermediário', 'Avançado'] },
+  material: { q: 'Cole o material de apoio', area: true },
+  prazo: { q: 'Quanto tempo você tem?' }
+};
+const POR_QUE = {
+  objetivo: 'Saber o uso final permite priorizar o que importa.',
+  publico: 'O público define vocabulário, nível de formalidade e argumentos.',
+  formato: 'Evita receber a resposta num formato que você vai ter que refazer.',
+  tamanho: 'Sem tamanho definido, a resposta tende a ser longa demais ou curta demais.',
+  tom: 'O tom muda bastante a forma como o texto é recebido.',
+  contexto: 'Fatos concretos tornam a resposta específica, e não genérica.',
+  criterios: 'Diz ao Claude como é uma resposta excelente para você.',
+  restricoes: 'Limites reais (orçamento, regras) mudam a recomendação.',
+  nivel: 'Ajusta a profundidade: nem básico demais, nem avançado demais.',
+  material: 'Sem o material, qualquer resposta seria um palpite.',
+  prazo: 'O plano precisa caber no tempo que você realmente tem.'
+};
+
+/* ---------------------------------------------------------------------
+   3. PISTAS: refinamentos específicos acionados por palavras do pedido
+   --------------------------------------------------------------------- */
+const PISTAS = [
+  {
+    id: 'aumento', nome: 'pedido de aumento', re: /aumento|reajuste|promoca|salari/,
+    tipos: ['escrever', 'geral', 'planejar'],
+    pt: {
+      passos: ['Ancore o pedido em resultados concretos e no valor que entrego (com números, se eu tiver fornecido), e não em necessidades pessoais, porque esse é o argumento que a liderança consegue defender internamente.', 'Proponha uma conversa ao vivo para tratar do assunto, já que negociação salarial costuma avançar melhor em reunião do que por escrito.'],
+      restricoes: [['Mantenha um tom confiante e colaborativo, focado no meu desempenho e no futuro', 'porque ultimatos ou comparações com colegas costumam prejudicar a negociação']]
+    },
+    en: {
+      passos: ['Anchor the request in concrete results and the value I deliver (with numbers, if I provided them), not in personal needs, because that is the argument leadership can defend internally.', 'Propose a live conversation on the subject, since salary negotiations usually go better in a meeting than in writing.'],
+      restricoes: [['Keep a confident, collaborative tone focused on my performance and the future', 'because ultimatums or comparisons with colleagues tend to hurt the negotiation']]
+    },
+    perguntas: {
+      contexto: { q: 'Que argumentos sustentam o seu pedido?', chips: ['Bati metas com resultados mensuráveis', 'Assumi novas responsabilidades', 'Estou há mais de um ano sem reajuste', 'Meu salário está abaixo do mercado'], multi: true, ph: 'Detalhe com números: metas, projetos, tempo de casa' },
+      publico: { chips: ['Gestor(a) direto(a)', 'Diretor(a) da área', 'RH'] },
+      objetivo: { chips: ['Marcar uma reunião para conversar', 'Pedir um valor ou percentual específico', 'Abrir a conversa sobre carreira'] }
+    },
+    sugestoes: { pt: { publico: 'meu(minha) gestor(a) direto(a)', objetivo: 'conseguir uma reunião para conversar sobre o reajuste', tom: 'confiante e cordial' }, en: { publico: 'my direct manager', objetivo: 'getting a meeting to discuss the raise', tom: 'confident and warm' } }
+  },
+  {
+    id: 'python', nome: 'Python', re: /python|\.py\b|pandas|numpy|django|flask/,
+    tipos: ['codigo', 'dados'],
+    pt: { contexto: 'Linguagem: Python.', passos: ['Escreva a correção em Python idiomático e indique se ela depende de alguma versão específica.'] },
+    en: { contexto: 'Language: Python.', passos: ['Write the fix in idiomatic Python and say whether it depends on a specific version.'] }
+  },
+  {
+    id: 'javascript', nome: 'JavaScript', re: /javascript|typescript|\bjs\b|\bts\b|node|react|vue|angular/,
+    tipos: ['codigo'],
+    pt: { contexto: 'Linguagem: JavaScript/TypeScript.' },
+    en: { contexto: 'Language: JavaScript/TypeScript.' }
+  },
+  {
+    id: 'indice', nome: 'erro de índice', re: /\bindex|indice|out of range|fora do intervalo/,
+    tipos: ['codigo'],
+    pt: { passos: ['Considere as causas típicas de erro de índice (IndexError em Python): índice fora do intervalo, lista vazia, erro de uma unidade em range(len(...)) e lista alterada durante a iteração; diga qual delas se aplica e por quê.'] },
+    en: { passos: ['Consider the typical causes of an index error (IndexError in Python): index out of range, empty list, off-by-one in range(len(...)), and a list modified during iteration; say which one applies and why.'] }
+  },
+  {
+    id: 'toefl', nome: 'TOEFL', re: /toefl/,
+    tipos: ['aprender', 'planejar', 'geral'],
+    pt: {
+      contexto: 'Estou me preparando para o TOEFL iBT.',
+      passos: ['Organize o plano pelas quatro seções do TOEFL iBT (Reading, Listening, Speaking e Writing), dando mais tempo às minhas seções mais fracas.', 'Inclua simulados cronometrados em intervalos regulares e use o resultado para ajustar o plano.', 'Considere o formato vigente da prova e avise quando não tiver certeza de algum detalhe (duração, tipos de questão, escala de nota), porque a prova passou por mudanças nos últimos anos.']
+    },
+    en: {
+      contexto: 'I am preparing for the TOEFL iBT.',
+      passos: ['Organize the plan around the four TOEFL iBT sections (Reading, Listening, Speaking, and Writing), giving more time to my weakest sections.', 'Include timed practice tests at regular intervals and use the results to adjust the plan.', 'Consider the current test format and flag when you are unsure about a detail (duration, question types, score scale), because the test has changed in recent years.']
+    },
+    perguntas: {
+      nivel: { q: 'Qual o seu nível de inglês hoje?', chips: ['Básico (A2)', 'Intermediário (B1)', 'Avançado (B2/C1)', 'Já fiz a prova e quero subir a nota'] },
+      prazo: { q: 'Quando é a prova e quanto tempo por dia você tem?', chips: ['Prova em 1 mês', 'Prova em 3 meses', 'Prova em 6 meses', '1 hora por dia', '2 horas por dia'], multi: true },
+      objetivo: { q: 'Para que você precisa do TOEFL?', chips: ['Mestrado ou doutorado no exterior', 'Intercâmbio', 'Trabalho', 'Imigração'] },
+      criterios: { q: 'Qual nota você precisa?', chips: ['80 ou mais', '90 ou mais', '100 ou mais', 'Ainda não sei'] }
+    },
+    sugestoes: { pt: { criterios: 'a nota mínima mais comum exigida por programas de pós-graduação', nivel: 'intermediário (B1/B2)' }, en: { criterios: 'the most common minimum score required by graduate programs', nivel: 'intermediate (B1/B2)' } }
+  },
+  {
+    id: 'prova', nome: 'prova ou concurso', re: /enem|vestibular|concurso|\boab\b|residencia/,
+    tipos: ['aprender', 'planejar'],
+    pt: { passos: ['Priorize os conteúdos com maior peso e maior incidência na prova e inclua resolução de questões de provas anteriores.'] },
+    en: { passos: ['Prioritize the topics with the highest weight and frequency on the exam and include solving past exam questions.'] }
+  },
+  {
+    id: 'hardware', nome: 'compra de equipamento', re: /notebook|laptop|computador|macbook|\bmac\b|\bpc\b|dell|lenovo|asus|acer|celular|smartphone|iphone|galaxy|tablet|ipad|monitor/,
+    tipos: ['decidir', 'geral'],
+    pt: {
+      passos: ['Compare as especificações que importam para o meu uso (processador, memória, armazenamento, tela, bateria e portas) e traduza cada diferença em impacto prático no dia a dia.', 'Inclua o custo total: acessórios, garantia, assistência técnica no Brasil e valor de revenda.'],
+      restricoes: [['Compare modelos e configurações específicos, não apenas marcas', 'porque cada marca tem linhas muito diferentes entre si']]
+    },
+    en: {
+      passos: ['Compare the specs that matter for my use (processor, memory, storage, display, battery, and ports) and translate each difference into practical day-to-day impact.', 'Include total cost: accessories, warranty, technical support in Brazil, and resale value.'],
+      restricoes: [['Compare specific models and configurations, not just brands', 'because each brand has very different product lines']]
+    },
+    perguntas: {
+      restricoes: { q: 'Qual é o seu orçamento?', chips: ['Até R$ 6 mil', 'R$ 6 a 10 mil', 'R$ 10 a 15 mil', 'Acima de R$ 15 mil'] },
+      contexto: { q: 'Você já usa algum sistema que pese na escolha?', chips: ['Uso iPhone ou iPad', 'Uso Windows ou Android', 'Tanto faz'] }
+    }
+  },
+  {
+    id: 'design', nome: 'uso para design', re: /design|photoshop|figma|illustrator|premiere|after effects|edicao de (video|foto)|ilustracao|\b3d\b|render|lightroom|canva/,
+    tipos: ['decidir'],
+    pt: { passos: ['Para trabalho de design, avalie a fidelidade de cor da tela (cobertura de sRGB e DCI-P3, possibilidade de calibração), a GPU e a memória para os programas que uso e a compatibilidade com plugins e fontes.'] },
+    en: { passos: ['For design work, evaluate display color accuracy (sRGB and DCI-P3 coverage, calibration), the GPU and memory for the software I use, and compatibility with plugins and fonts.'] },
+    perguntas: {
+      objetivo: { q: 'Que tipo de design você faz e com quais programas?', chips: ['Design gráfico (Adobe, Figma)', 'UI/UX (Figma)', 'Vídeo e motion', '3D e render'], multi: true },
+      criterios: { q: 'O que mais pesa para você?', chips: ['Fidelidade de cor da tela', 'Desempenho nos programas', 'Portabilidade e bateria', 'Custo-benefício', 'Durabilidade'], multi: true }
+    }
+  }
+];
+
+/* ---------------------------------------------------------------------
+   4. DETECÇÃO DE LACUNAS
+   Cada detector recebe o texto normalizado (sem acentos), o texto
+   original e o material, e diz se a informação já está no pedido.
+   --------------------------------------------------------------------- */
+const DETECTORES = {
+  objetivo: t => /\bpara (que|eu|poder|usar|apresentar|enviar|mandar|conseguir|passar|entender|decidir|estudar|design|jogar|jogos|trabalh|programa|edicao|editar|faculdade|viagem|viajar|uso|meu (trabalho|tcc|mestrado|negocio)|minha (empresa|apresentacao|aula))|porque|\bpois\b|objetivo|\bmeta\b|vou usar|serve para|preciso (disso|isso) para|com o objetivo/.test(t),
+  publico: t => /\b(para|pro|pra) (o |a |os |as |meu |minha |meus |minhas )?(chefe|gestor|gerente|cliente|equipe|time|professor|orientador|banca|recrutador|rh|criancas?|leigos?|investidor|diretor|colega|amigo|familia|seguidores|alunos?|publico)|publico[- ]alvo|leitores?\b|audiencia/.test(t),
+  formato: t => /\b(lista|topicos|tabela|bullets?|paragrafos?|passo a passo|json|markdown|csv|slides?|esquema|em itens|formato|mapa mental|checklist)\b/.test(t),
+  tamanho: t => /\d+\s*(palavras|linhas|paragrafos|paginas|minutos|caracteres|itens|topicos|slides|opcoes|ideias|frases)|\b(curt[oa]|breve|resumid[oa]|long[oa]|detalhad[oa]|concis[oa]|uma frase|uma pagina|aprofundad[oa])\b/.test(t),
+  tom: t => /\b(formal|informal|amigavel|profissional|descontraid|direto|educad|persuasiv|empatic|leve|serio|humor|divertid|sofisticad|ousad|acolhedor)/.test(t),
+  contexto: (t, raw) => contarPalavras(raw) >= 28 || /\b(eu sou|sou (um|uma|estudante|professora?|engenheir|analista|dev)|trabalho (como|na|no|em)|minha empresa|meu time|estou (fazendo|trabalhando|estudando|tentando)|tenho \d+|ha \d+ (anos|meses)|no meu trabalho|ja (tentei|fiz|tenho))/.test(t),
+  criterios: t => /\b(precisa (ser|ter)|tem que|e importante|criterio|quero que (seja|tenha|fique)|o ideal|sucesso|nota (minima|de)|\d{2,3} pontos|priorizando|o que mais importa)/.test(t),
+  restricoes: t => /\b(sem (usar|gastar|bibliotecas?)|evite|nao (use|quero|pode|inclua|mencione)|no maximo|ate r?\$?\s?\d|r\$\s?\d|prazo|orcamento|limite|apenas|somente|so pode)/.test(t),
+  nivel: t => /\b(iniciante|leig[oa]|basico|intermediari|avancad|nunca (estudei|usei|programei|vi|fiz)|sou (dev|programador|desenvolvedor|especialista|estudante|formad)|nivel|\b[abc][12]\b|fluente)/.test(t),
+  material: (t, raw, mat) => (mat || '').trim().length > 0 || /```|\bdef \w+\(|function \w*\(|traceback|\n.*\n.*\n/.test(raw),
+  prazo: t => /\d+\s*(dias|semanas|meses|horas?|h)\b|\bate (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|o fim)|prazo|data da prova|por dia|por semana|em \d+/.test(t)
+};
+
+function classificar(tn) {
+  const pontos = {};
+  for (const id of ORDEM_TIPOS) {
+    pontos[id] = 0;
+    for (const [padrao, peso] of TIPOS[id].kw) {
+      if (new RegExp(padrao).test(tn)) pontos[id] += peso;
+    }
+  }
+  let melhor = 'geral', max = 0;
+  for (const id of ORDEM_TIPOS) if (pontos[id] > max) { max = pontos[id]; melhor = id; }
+  return { tipo: max >= 2 ? melhor : 'geral', pontos };
+}
+
+function detectarPresentes(pedido, material) {
+  const tn = norm(pedido);
+  const presentes = {};
+  for (const g of Object.keys(DETECTORES)) presentes[g] = !!DETECTORES[g](tn, pedido, material);
+  return presentes;
+}
+
+function pistasDoPedido(texto, tipo) {
+  const tn = norm(texto);
+  return PISTAS.filter(p => p.re.test(tn) && p.tipos.includes(tipo));
+}
+
+/* ---------------------------------------------------------------------
+   5. SELEÇÃO DE PERGUNTAS
+   Pergunta só pelas lacunas ausentes de maior impacto para o tipo:
+   até 5 de impacto médio/alto; se houver menos de 3, completa com as
+   de impacto baixo.
+   --------------------------------------------------------------------- */
+function escolherPerguntas(tipo, presentes, pistas) {
+  const T = TIPOS[tipo];
+  const faltando = Object.entries(T.lacunas).filter(([g]) => !presentes[g]).sort((a, b) => b[1] - a[1]);
+  let sel = faltando.filter(([, w]) => w >= 2).slice(0, 5);
+  if (sel.length < 3) sel = faltando.slice(0, Math.min(3, faltando.length));
+  return sel.map(([gap, peso]) => {
+    let p = Object.assign({}, PERGUNTA_PADRAO[gap], T.perguntas[gap] || {});
+    for (const pi of pistas) if (pi.perguntas && pi.perguntas[gap]) p = Object.assign({}, p, pi.perguntas[gap]);
+    return Object.assign({ gap, peso, chips: [], multi: false, ph: '' }, p);
+  });
+}
+
+/* ---------------------------------------------------------------------
+   6. MONTAGEM
+   --------------------------------------------------------------------- */
+const TXT = {
+  pt: {
+    tags: { documento: 'documento', contexto: 'contexto', objetivo: 'objetivo', instrucoes: 'instrucoes', restricoes: 'restricoes', formato: 'formato', criterios: 'criterios_de_qualidade', suposicoes: 'pontos_em_aberto', honestidade: 'honestidade', verificacao: 'verificacao' },
+    titulos: { contexto: 'Contexto', objetivo: 'Objetivo', instrucoes: 'Como fazer', restricoes: 'Diretrizes', formato: 'Formato da resposta', criterios: 'O que é uma resposta excelente', suposicoes: 'Pontos que não informei', honestidade: 'Honestidade', verificacao: 'Verificação' },
+    pedido: p => `Meu pedido, nas minhas palavras: "${p}"`,
+    uso: a => `Para que vou usar: ${a}. Use isso para decidir o que priorizar.`,
+    publico: a => `Quem vai ler ou receber: ${a}.`,
+    nivel: a => `Meu nível de conhecimento no assunto: ${a}. Ajuste a profundidade e o vocabulário a isso.`,
+    contexto: a => `Situação e fatos relevantes: ${a}.`,
+    prazo: a => `Tempo disponível: ${a}.`,
+    estrutura: a => `Estrutura: ${a}.`,
+    tamanho: a => `Tamanho: ${a}.`,
+    tom: a => `Tom: ${a}.`,
+    criterioUser: a => `O que mais importa para mim: ${a}.`,
+    restricaoUser: a => `Condições reais que preciso respeitar: ${a}.`,
+    semPreambulo: 'Comece direto pelo conteúdo, sem frases de introdução.',
+    idiomaResposta: '',
+    alemDoBasico: 'Vá além do básico: traga as nuances, os exemplos e as ressalvas que um especialista no assunto mencionaria.',
+    citacoes: 'Como o material é longo, comece extraindo dentro de <citacoes> os trechos mais relevantes para o meu pedido e baseie a resposta neles.',
+    materialRef: 'Use o material dentro de <documento> como base da resposta.',
+    supoeIntro: 'Não informei os pontos abaixo. Para cada um, assuma a opção mais provável para este caso e declare em uma linha, no início da resposta, o que assumiu, para eu poder corrigir:',
+    perguntaIntro: n => n === 1 ? 'Antes de responder, faça uma pergunta curta sobre o ponto abaixo e espere minha resposta:' : `Antes de responder, faça perguntas curtas sobre os pontos abaixo (no máximo ${n}) e espere minhas respostas:`,
+    perguntasGerais: 'Antes de começar, se algo essencial ainda estiver ambíguo, faça até 3 perguntas curtas e espere minhas respostas; se estiver tudo claro, comece direto.',
+    sugestao: s => ` (se não houver pista melhor: ${s})`,
+    materialFalta: m => `Ainda não colei ${m}. Peça esse material antes de responder, porque sem ele qualquer diagnóstico seria um palpite.`,
+    honestidade: 'Se não souber algo ou faltar um dado, diga isso claramente em vez de inventar. Separe o que é fato do que é inferência ou opinião sua.',
+    fontes: 'Indique a fonte das afirmações factuais importantes. Se não tiver certeza de que uma fonte existe, diga isso: prefiro "não sei a fonte" a uma referência inventada.',
+    raciocinio: 'Pense com cuidado no problema como um todo antes de escrever a resposta.',
+    verificacao: 'Antes de entregar, confira a resposta contra as orientações e os critérios acima e corrija o que não atender.',
+    verificacaoEnxuta: 'Antes de entregar, confira se a resposta atende ao que pedi.',
+    prefixoPerguntas: f => `Comece pelas perguntas; depois das minhas respostas, ${primeiraMinuscula(semAgora(f))}`,
+    prefixoMaterial: f => `Comece me pedindo o material que falta; depois, ${primeiraMinuscula(semAgora(f))}`
+  },
+  en: {
+    tags: { documento: 'document', contexto: 'context', objetivo: 'goal', instrucoes: 'instructions', restricoes: 'guidelines', formato: 'format', criterios: 'quality_criteria', suposicoes: 'open_points', honestidade: 'honesty', verificacao: 'verification' },
+    titulos: { contexto: 'Context', objetivo: 'Goal', instrucoes: 'How to do it', restricoes: 'Guidelines', formato: 'Response format', criterios: 'What an excellent answer looks like', suposicoes: 'Points I did not specify', honestidade: 'Honesty', verificacao: 'Verification' },
+    pedido: p => `My request, in my own words (written in Portuguese): "${p}"`,
+    uso: a => `What I will use it for: ${a}. Use this to decide what to prioritize.`,
+    publico: a => `Who will read or receive it: ${a}.`,
+    nivel: a => `My level of knowledge on the subject: ${a}. Adjust depth and vocabulary accordingly.`,
+    contexto: a => `Situation and relevant facts: ${a}.`,
+    prazo: a => `Time available: ${a}.`,
+    estrutura: a => `Structure: ${a}.`,
+    tamanho: a => `Length: ${a}.`,
+    tom: a => `Tone: ${a}.`,
+    criterioUser: a => `What matters most to me: ${a}.`,
+    restricaoUser: a => `Real conditions I need to respect: ${a}.`,
+    semPreambulo: 'Start directly with the content, without introductory phrases.',
+    idiomaResposta: 'Write your entire response in Brazilian Portuguese, because that is the language I will use it in.',
+    alemDoBasico: 'Go beyond the basics: include the nuances, examples, and caveats an expert on the subject would mention.',
+    citacoes: 'Because the material is long, start by extracting the passages most relevant to my request inside <quotes> tags and base your answer on them.',
+    materialRef: 'Use the material inside <document> as the basis for your answer.',
+    supoeIntro: 'I did not specify the points below. For each one, assume the most likely option for this case and state in one line, at the start of your answer, what you assumed, so I can correct it:',
+    perguntaIntro: n => n === 1 ? 'Before answering, ask one short question about the point below and wait for my answer:' : `Before answering, ask short questions about the points below (at most ${n}) and wait for my answers:`,
+    perguntasGerais: 'Before starting, if anything essential is still ambiguous, ask up to 3 short questions and wait for my answers; if everything is clear, start right away.',
+    sugestao: s => ` (if there is no better clue: ${s})`,
+    materialFalta: m => `I have not pasted ${m} yet. Ask me for it before answering, because without it any diagnosis would be a guess.`,
+    honestidade: 'If you do not know something or data is missing, say so clearly instead of making it up. Separate facts from your inferences or opinions.',
+    fontes: 'Cite the source of important factual claims. If you are not sure a source exists, say so: I prefer "I do not know the source" to an invented reference.',
+    raciocinio: 'Think carefully about the problem as a whole before writing your answer.',
+    verificacao: 'Before delivering, check your answer against the guidelines and criteria above and fix anything that falls short.',
+    verificacaoEnxuta: 'Before delivering, check that the answer does what I asked.',
+    prefixoPerguntas: f => `Start with your questions; after my answers, ${primeiraMinuscula(semAgora(f))}`,
+    prefixoMaterial: f => `Start by asking me for the missing material; then, ${primeiraMinuscula(semAgora(f))}`
+  }
+};
+
+/* Justificativas exibidas no painel "O que foi adicionado e por quê" */
+const FONTE_GUIA = 'Anthropic, guia de boas práticas de prompt para o Claude';
+const JUSTIFICATIVAS = {
+  documento: { t: 'Material de apoio no topo, entre tags', m: 'Textos longos funcionam melhor no início do prompt, com o pedido no fim; nos testes da Anthropic isso melhorou a qualidade em até 30% com vários documentos. As tags evitam que o Claude confunda o material com as instruções.', f: FONTE_GUIA + ' (contexto longo)' },
+  citacoes: { t: 'Pedido de citações antes da resposta', m: 'Com material longo, extrair primeiro os trechos relevantes ajuda o Claude a se ancorar no texto e não no que ele imagina que o texto diz.', f: FONTE_GUIA + ' (contexto longo)' },
+  contexto: { t: 'Contexto e papel', m: 'Uma frase de papel e os fatos da sua situação orientam vocabulário, prioridades e nível. O papel entra só quando agrega: persona decorativa ajuda pouco.', f: FONTE_GUIA + ' (dar papel e contexto)' },
+  objetivo: { t: 'Pedido original e para que serve', m: 'Seu pedido fica intacto e ganha o uso final. Explicar o porquê permite ao Claude priorizar e generalizar em casos que o prompt não previu.', f: FONTE_GUIA + ' (explique o motivo)' },
+  instrucoes: { t: 'Passos específicos do tipo de tarefa', m: 'Instruções numeradas quando a ordem e a completude importam. Os passos são próprios deste tipo de tarefa, não uma lista genérica.', f: FONTE_GUIA + ' (seja claro e direto)' },
+  pistas: { t: 'Ajustes específicos detectados no pedido', m: 'Palavras do pedido acionaram orientações de especialista para este caso.', f: 'Regras do Prompt Certo' },
+  restricoes: { t: 'Diretrizes positivas, cada uma com motivo', m: 'Dizer o que fazer funciona melhor do que dizer o que evitar, e o motivo ajuda o Claude a aplicar a regra com bom senso.', f: FONTE_GUIA + ' (diga o que fazer, não o que evitar)' },
+  formato: { t: 'Formato, tamanho e tom', m: 'Especificar estrutura, tamanho e tom evita respostas no formato errado. Pedir para começar direto elimina frases de introdução.', f: FONTE_GUIA + ' (controle do formato)' },
+  criterios: { t: 'Critérios de uma resposta excelente', m: 'Os modelos atuais seguem instruções de forma literal: se você quer mais do que o mínimo, precisa dizer como é uma resposta excelente.', f: FONTE_GUIA + ' (seja explícito)' },
+  alem: { t: 'Pedido explícito de profundidade', m: 'No nível Completo, o prompt pede para ir além do básico, já que o Claude não faz isso por conta própria quando o pedido é literal.', f: FONTE_GUIA + ' (seja explícito)' },
+  suposicoes: { t: 'Respostas puladas viram instrução', m: 'O que você não respondeu não fica implícito: o Claude assume o mais provável e diz o que assumiu, para você corrigir rápido.', f: 'Padrão de esclarecimento do metaprompt da Anthropic e do método 4-D (Lyra)' },
+  perguntasAntes: { t: 'Perguntas antes de responder', m: 'Em vez de assumir, o Claude pergunta primeiro sobre o que ficou em aberto. Bom quando um erro de suposição sai caro.', f: 'Método 4-D (Lyra), modo detalhado' },
+  materialFalta: { t: 'Pedido do material que falta', m: 'Para esta tarefa o material é indispensável; sem ele, o prompt manda o Claude pedir antes de chutar.', f: FONTE_GUIA + ' (permitir dizer "não sei")' },
+  honestidade: { t: 'Permissão para dizer "não sei"', m: 'Autorizar o Claude a admitir incerteza e separar fato de inferência reduz invenções.', f: FONTE_GUIA + ' (reduzir alucinações)' },
+  fontes: { t: 'Pedido de fontes', m: 'Pedir fontes e aceitar "não sei a fonte" evita referências inventadas.', f: FONTE_GUIA + ' (reduzir alucinações)' },
+  raciocinio: { t: 'Pensar antes de responder', m: 'Uma instrução geral para pensar com cuidado costuma funcionar melhor do que um roteiro de raciocínio prescritivo.', f: FONTE_GUIA + ' (raciocínio)' },
+  verificacao: { t: 'Autoverificação', m: 'Pedir que o Claude confira a resposta contra os critérios antes de entregar pega erros que passariam.', f: FONTE_GUIA + ' (autoverificação)' },
+  final: { t: 'Pedido de ação na última linha', m: 'Um verbo de ação claro no fim ("escreva", "corrija") em vez de "pode me ajudar?". A pergunta no fim, depois do material, também melhora a resposta.', f: FONTE_GUIA + ' (ação explícita)' },
+  xml: { t: 'Organização com tags XML', m: 'Tags consistentes separam contexto, instruções e formato sem ambiguidade.', f: FONTE_GUIA + ' (estruture com XML)' },
+  estilo: { t: 'Tom calmo nas instruções', m: 'Sem MAIÚSCULAS nem "você deve": linguagem agressiva faz modelos recentes exagerarem na regra. O estilo do prompt também influencia o estilo da resposta.', f: FONTE_GUIA + ' (linguagem das instruções)' },
+  idioma: { t: 'Prompt em inglês, resposta em português', m: 'O prompt fica em inglês, mas o Claude é instruído a responder em português do Brasil.', f: 'Regras do Prompt Certo' }
+};
+
+function contexto(estado) {
+  const material = [estado.material.trim(), (estado.respostas.material || '').trim()].filter(Boolean).join('\n\n');
+  return {
+    pedido: estado.pedido.trim(),
+    tn: norm(estado.pedido + ' ' + material),
+    material,
+    tipo: estado.tipo,
+    presentes: estado.presentes,
+    perguntas: estado.perguntas,
+    respostas: estado.respostas,
+    pistas: estado.pistas,
+    c: estado.controles
+  };
+}
+
+function montarPrompt(ctx) {
+  const lang = ctx.c.idioma;
+  const L = TXT[lang];
+  const T = TIPOS[ctx.tipo];
+  const TL = T[lang];
+  const nivel = ctx.c.nivel;
+  const maxNivel = nivel === 'enxuto' ? 1 : nivel === 'equilibrado' ? 2 : 3;
+  const R = {};
+  for (const [k, v] of Object.entries(ctx.respostas)) if (v && v.trim()) R[k] = semPonto(v);
+  const blocos = [];
+  const secoes = [];
+  const add = (chave, linhas) => { if (linhas.length) secoes.push({ chave, linhas }); };
+  const pistaTxt = ctx.pistas.map(p => p[lang] || {});
+
+  // Sugestões para suposições: do tipo, sobrescritas pelas pistas
+  const sug = Object.assign({}, TL.sugestoes || {});
+  for (const p of ctx.pistas) if (p.sugestoes && p.sugestoes[lang]) Object.assign(sug, p.sugestoes[lang]);
+
+  // a) material no topo
+  if (ctx.material) {
+    blocos.push(JUSTIFICATIVAS.documento);
+  }
+
+  // b) contexto e papel
+  const linCtx = [];
+  if (TL.papel) linCtx.push(TL.papel);
+  for (const p of pistaTxt) if (p.contexto) linCtx.push(p.contexto);
+  if (R.contexto) linCtx.push(L.contexto(R.contexto));
+  if (R.publico) linCtx.push(L.publico(R.publico));
+  if (R.nivel) linCtx.push(L.nivel(R.nivel));
+  if (R.prazo) linCtx.push(L.prazo(R.prazo));
+  add('contexto', linCtx);
+  if (linCtx.length) blocos.push(JUSTIFICATIVAS.contexto);
+
+  // c) objetivo + por quê
+  const linObj = [L.pedido(ctx.pedido)];
+  if (R.objetivo) linObj.push(L.uso(R.objetivo));
+  if (ctx.material) linObj.push(L.materialRef);
+  add('objetivo', linObj);
+  blocos.push(JUSTIFICATIVAS.objetivo);
+
+  // d) instruções numeradas
+  const passos = [];
+  if (ctx.material && contarPalavras(ctx.material) > 300) { passos.push(L.citacoes); blocos.push(JUSTIFICATIVAS.citacoes); }
+  const base = TL.passos.filter(([n]) => n <= maxNivel).map(([, t]) => typeof t === 'function' ? t(ctx) : t);
+  const nBase1 = TL.passos.filter(([n]) => n === 1).length;
+  const extras = [];
+  for (const p of pistaTxt) if (p.passos) extras.push(...(nivel === 'enxuto' ? p.passos.slice(0, 1) : p.passos));
+  passos.push(...base.slice(0, nBase1), ...extras, ...base.slice(nBase1));
+  add('instrucoes', passos.map((t, i) => `${i + 1}. ${t}`));
+  blocos.push(Object.assign({}, JUSTIFICATIVAS.instrucoes, { t: `${JUSTIFICATIVAS.instrucoes.t}: ${T.nome.toLowerCase()}` }));
+  if (ctx.pistas.length) blocos.push(Object.assign({}, JUSTIFICATIVAS.pistas, { m: `${JUSTIFICATIVAS.pistas.m} Detectado: ${ctx.pistas.map(p => p.nome).join(', ')}.` }));
+
+  // e) restrições positivas com motivo
+  let restr = TL.restricoes.slice(0, nivel === 'enxuto' ? 1 : 99);
+  for (const p of pistaTxt) if (p.restricoes) restr = restr.concat(p.restricoes);
+  const linRestr = restr.map(([t, m]) => `- ${t}, ${m}.`);
+  if (R.restricoes) linRestr.push(`- ${L.restricaoUser(R.restricoes)}`);
+  add('restricoes', linRestr);
+  blocos.push(JUSTIFICATIVAS.restricoes);
+
+  // f) formato
+  const linFmt = [R.formato ? L.estrutura(R.formato) : TL.formato];
+  if (R.tamanho) linFmt.push(L.tamanho(R.tamanho));
+  if (R.tom) linFmt.push(L.tom(R.tom));
+  linFmt.push(L.semPreambulo);
+  if (lang === 'en') linFmt.push(L.idiomaResposta);
+  add('formato', linFmt);
+  blocos.push(JUSTIFICATIVAS.formato);
+
+  // g) critérios de qualidade
+  const linCrit = [];
+  if (nivel !== 'enxuto') linCrit.push(...TL.criterios.map(c => `- ${c}`));
+  if (R.criterios) linCrit.push(`- ${L.criterioUser(R.criterios)}`);
+  if (nivel === 'completo') linCrit.push(L.alemDoBasico);
+  add('criterios', linCrit);
+  if (linCrit.length) blocos.push(JUSTIFICATIVAS.criterios);
+  if (nivel === 'completo') blocos.push(JUSTIFICATIVAS.alem);
+
+  // Respostas puladas -> suposições declaradas ou perguntas
+  const cobertoPorPadrao = ['formato', 'restricoes', 'criterios'];
+  const faltam = Object.keys(T.lacunas).filter(g => T.lacunas[g] >= 2 && !ctx.presentes[g] && !R[g] && g !== 'material' && !cobertoPorPadrao.includes(g));
+  const materialFaltando = T.materialEssencial && !ctx.material;
+  const linSup = [];
+  if (materialFaltando) { linSup.push(L.materialFalta(TL.materialFalta)); blocos.push(JUSTIFICATIVAS.materialFalta); }
+  if (faltam.length) {
+    if (ctx.c.perguntasAntes) linSup.push(L.perguntaIntro(Math.min(3, faltam.length)));
+    else linSup.push(L.supoeIntro);
+    for (const g of faltam) linSup.push(`- ${(TL.rotulos && TL.rotulos[g]) || LACUNAS[g][lang]}${!ctx.c.perguntasAntes && sug[g] ? L.sugestao(sug[g]) : ''}`);
+    blocos.push(ctx.c.perguntasAntes ? JUSTIFICATIVAS.perguntasAntes : JUSTIFICATIVAS.suposicoes);
+  } else if (ctx.c.perguntasAntes) {
+    linSup.push(L.perguntasGerais);
+    blocos.push(JUSTIFICATIVAS.perguntasAntes);
+  }
+  add('suposicoes', linSup);
+
+  // h) honestidade
+  const linHon = [L.honestidade];
+  if (ctx.c.fontes) linHon.push(L.fontes);
+  add('honestidade', linHon);
+  blocos.push(JUSTIFICATIVAS.honestidade);
+  if (ctx.c.fontes) blocos.push(JUSTIFICATIVAS.fontes);
+
+  // i) verificação
+  const linVer = [];
+  if (ctx.c.raciocinio) { linVer.push(L.raciocinio); blocos.push(JUSTIFICATIVAS.raciocinio); }
+  linVer.push(nivel === 'enxuto' ? L.verificacaoEnxuta : L.verificacao);
+  add('verificacao', linVer);
+  blocos.push(JUSTIFICATIVAS.verificacao);
+
+  // j) pedido final na última linha
+  let final = TL.final(ctx);
+  if (materialFaltando) final = L.prefixoMaterial(final);
+  else if (ctx.c.perguntasAntes) final = L.prefixoPerguntas(final);
+  blocos.push(JUSTIFICATIVAS.final);
+  if (ctx.c.xml) blocos.push(JUSTIFICATIVAS.xml);
+  blocos.push(JUSTIFICATIVAS.estilo);
+  if (lang === 'en') blocos.push(JUSTIFICATIVAS.idioma);
+
+  // Renderização
+  const partes = [];
+  if (ctx.material) partes.push(`<${L.tags.documento}>\n${ctx.material}\n</${L.tags.documento}>`);
+  for (const s of secoes) {
+    const corpo = s.linhas.join('\n');
+    if (ctx.c.xml) partes.push(`<${L.tags[s.chave]}>\n${corpo}\n</${L.tags[s.chave]}>`);
+    else partes.push(`${L.titulos[s.chave]}:\n${corpo}`);
+  }
+  partes.push(final);
+  return { texto: partes.join('\n\n'), blocos, faltam, materialFaltando };
+}
+
+/* Variante meta-prompt: o próprio Claude entrevista antes de responder */
+function montarMeta(ctx) {
+  const lang = ctx.c.idioma;
+  const T = TIPOS[ctx.tipo];
+  const TL = T[lang];
+  const faltam = Object.entries(T.lacunas)
+    .filter(([g]) => !ctx.presentes[g] && !(ctx.respostas[g] || '').trim() && !(g === 'material' && ctx.material))
+    .sort((a, b) => b[1] - a[1]).map(([g]) => LACUNAS[g][lang]);
+  const n = Math.max(3, Math.min(5, faltam.length || 3));
+  const partes = [];
+  if (ctx.material) partes.push(`<${TXT[lang].tags.documento}>\n${ctx.material}\n</${TXT[lang].tags.documento}>`);
+  if (lang === 'pt') {
+    partes.push(`Quero sua ajuda com isto: "${ctx.pedido}"`);
+    partes.push(`Antes de responder, me entreviste para entender o que preciso. Faça uma pergunta por vez, no máximo ${n}, começando pelas que mais mudam a resposta.` +
+      (faltam.length ? ` Para este tipo de tarefa (${T.nome.toLowerCase()}), os pontos que ainda não expliquei são: ${faltam.join(', ')}.` : ' Pergunte só o que for realmente necessário.') +
+      ' Quando fizer sentido, ofereça de 2 a 4 opções curtas para eu escolher.');
+    partes.push('Se eu responder "tanto faz" ou "pode seguir", assuma a opção mais razoável e diga o que assumiu.');
+    partes.push(`Quando tiver informação suficiente, resuma em até 3 linhas o que entendeu e peça minha confirmação. Depois entregue ${TL.entrega}, seguindo as boas práticas para esse tipo de tarefa e conferindo a resposta antes de enviar. Se faltar algum dado ou você não tiver certeza de algo, diga isso em vez de inventar.`);
+    partes.push('Comece agora pela primeira pergunta.');
+  } else {
+    partes.push(`I want your help with this (written in Portuguese): "${ctx.pedido}"`);
+    partes.push(`Before answering, interview me to understand what I need. Ask one question at a time, at most ${n}, starting with the ones that change the answer the most.` +
+      (faltam.length ? ` For this kind of task, the points I have not explained yet are: ${faltam.join(', ')}.` : ' Ask only what is truly necessary.') +
+      ' When it makes sense, offer 2 to 4 short options for me to choose from.');
+    partes.push('If I answer "whatever" or "go ahead", assume the most reasonable option and say what you assumed.');
+    partes.push(`Once you have enough information, summarize what you understood in up to 3 lines and ask for my confirmation. Then deliver ${TL.entrega}, following best practices for this kind of task and checking your answer before sending it. If data is missing or you are unsure of something, say so instead of making it up. Conduct the interview and the final answer in Brazilian Portuguese.`);
+    partes.push('Start now with the first question.');
+  }
+  return partes.join('\n\n');
+}
+
+/* ---------------------------------------------------------------------
+   7. PONTUAÇÃO
+   Antes: o que o pedido original já trazia.
+   Depois: o que o prompt gerado garante. Estados: 2 atendido,
+   1 tratado (suposição declarada, padrão do tipo ou pedido de material),
+   0 ausente.
+   --------------------------------------------------------------------- */
+const FIXOS = [
+  { id: 'acao', ui: 'Pedido de ação explícito', peso: 8 },
+  { id: 'honestidade', ui: 'Permissão para dizer "não sei"', peso: 6 },
+  { id: 'verificacao', ui: 'Autoverificação', peso: 6 },
+  { id: 'estrutura', ui: 'Estrutura e ordem clara', peso: 5 }
+];
+const VALOR = { 2: 1, 1: 0.6, 0: 0 };
+
+function pontuar(ctx, montagem) {
+  const T = TIPOS[ctx.tipo];
+  const tn = norm(ctx.pedido);
+  const itens = [];
+  for (const [g, w] of Object.entries(T.lacunas)) {
+    const presente = g === 'material' ? !!DETECTORES.material(tn, ctx.pedido, ctx.material) : ctx.presentes[g];
+    const antes = (g === 'material' ? DETECTORES.material(tn, ctx.pedido, estado.material) : ctx.presentes[g]) ? 2 : 0;
+    let depois, rot;
+    const respondida = (ctx.respostas[g] || '').trim();
+    if (presente || respondida) { depois = 2; rot = presente && !respondida ? 'no pedido' : 'informado'; }
+    else if (g === 'material') { depois = 1; rot = 'o Claude vai pedir'; }
+    else if (['formato', 'restricoes', 'criterios'].includes(g)) { depois = 1; rot = 'padrão do tipo'; }
+    else if (w < 2) { depois = 1; rot = 'a critério do Claude'; }
+    else { depois = 1; rot = ctx.c.perguntasAntes ? 'o Claude vai perguntar' : 'suposição declarada'; }
+    itens.push({ ui: LACUNAS[g].ui, peso: w * 4, antes, depois, rot });
+  }
+  const acaoAntes = /^(escrev|redij|explique|explica|compare|compara|corrij|corrige|crie|cria|faca|faz|monte|monta|resum|revis|liste|lista|gere|gera|traduz|analis|planej|me (de|da|diga|mostre|explica|explique|ensina))/.test(tn) ? 2 : (/me ajud|quero|preciso|gostaria|pode/.test(tn) ? 1 : 0);
+  const antesFixos = {
+    acao: acaoAntes,
+    honestidade: /nao invente|se nao souber|nao sei|admita/.test(tn) ? 2 : 0,
+    verificacao: /confira|verifique|revise antes|cheque/.test(tn) ? 2 : 0,
+    estrutura: contarPalavras(ctx.pedido) > 40 && /\n/.test(ctx.pedido) ? 1 : 0
+  };
+  for (const f of FIXOS) itens.push({ ui: f.ui, peso: f.peso, antes: antesFixos[f.id], depois: 2, rot: 'incluído' });
+  const total = itens.reduce((s, i) => s + i.peso, 0);
+  const nota = k => Math.round(100 * itens.reduce((s, i) => s + i.peso * VALOR[i[k]], 0) / total);
+  return { itens, antes: nota('antes'), depois: nota('depois') };
+}
+
+/* ---------------------------------------------------------------------
+   8. HISTÓRICO (localStorage, últimos 20)
+   --------------------------------------------------------------------- */
+const CHAVE_HIST = 'promptcerto.historico.v1';
+function lerHistorico() {
+  try { const h = JSON.parse(localStorage.getItem(CHAVE_HIST) || '[]'); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function salvarHistorico(item) {
+  try {
+    let h = lerHistorico().filter(x => !(x.pedido === item.pedido && x.tipo === item.tipo));
+    h.unshift(item);
+    localStorage.setItem(CHAVE_HIST, JSON.stringify(h.slice(0, 20)));
+  } catch (e) { /* armazenamento indisponível: segue sem histórico */ }
+}
+function limparHistorico() { try { localStorage.removeItem(CHAVE_HIST); } catch (e) { } }
+
+/* ---------------------------------------------------------------------
+   9. INTERFACE
+   --------------------------------------------------------------------- */
+const EXEMPLOS = [
+  'Me ajuda a escrever um e-mail pedindo aumento',
+  'Meu código Python dá erro de index',
+  'Compara notebook Mac vs Dell para design'
+];
+const DICA_NIVEL = {
+  enxuto: 'Só o essencial: passos principais e uma verificação curta.',
+  equilibrado: 'O recomendado para a maioria dos pedidos.',
+  completo: 'Todos os passos, critérios e pedido explícito de profundidade.'
+};
+
+const estado = {
+  pedido: '', material: '', tipo: 'geral', presentes: {}, pistas: [], perguntas: [], respostas: {},
+  controles: { nivel: 'equilibrado', xml: true, perguntasAntes: false, fontes: false, raciocinio: false, idioma: 'pt' },
+  gerado: false, aba: 'prompt', ultimo: null
+};
+
+function lerControles() {
+  estado.controles = {
+    nivel: document.querySelector('input[name="nivel"]:checked').value,
+    xml: $('op-xml').checked,
+    perguntasAntes: $('op-perguntas').checked,
+    fontes: $('op-fontes').checked,
+    raciocinio: $('op-raciocinio').checked,
+    idioma: $('idioma').value
+  };
+  $('nivel-dica').textContent = DICA_NIVEL[estado.controles.nivel];
+}
+function aplicarControles(c) {
+  document.querySelector(`input[name="nivel"][value="${c.nivel}"]`).checked = true;
+  $('op-xml').checked = c.xml; $('op-perguntas').checked = c.perguntasAntes;
+  $('op-fontes').checked = c.fontes; $('op-raciocinio').checked = c.raciocinio;
+  $('idioma').value = c.idioma;
+  lerControles();
+}
+
+function mostrarErro(msg) {
+  const e = $('erro-pedido');
+  e.textContent = msg; e.classList.toggle('oculto', !msg);
+}
+
+function analisar(tipoForcado) {
+  estado.pedido = $('pedido').value;
+  estado.material = $('material').value;
+  if (!estado.pedido.trim()) { mostrarErro('Escreva o seu pedido antes de analisar.'); $('pedido').focus(); return false; }
+  mostrarErro('');
+  const tn = norm(estado.pedido);
+  const cls = classificar(tn);
+  estado.tipo = tipoForcado || cls.tipo;
+  estado.presentes = detectarPresentes(estado.pedido, estado.material);
+  estado.pistas = pistasDoPedido(estado.pedido + ' ' + estado.material, estado.tipo);
+  estado.perguntas = escolherPerguntas(estado.tipo, estado.presentes, estado.pistas);
+  renderDiagnostico(cls, !!tipoForcado);
+  renderPerguntas();
+  return true;
+}
+
+function renderDiagnostico(cls, manual) {
+  $('etapa-diagnostico').classList.remove('oculto');
+  $('etapa-perguntas').classList.remove('oculto');
+  const sel = $('tipo');
+  sel.value = estado.tipo;
+  const motivo = manual ? 'Tipo escolhido por você.' :
+    (estado.tipo === 'geral' ? 'Nenhum tipo específico ficou claro; usando instruções gerais. Escolha um tipo se souber.' :
+      `Detectado pelas palavras do pedido.`);
+  $('tipo-motivo').textContent = motivo;
+
+  const T = TIPOS[estado.tipo];
+  const ul = $('lacunas');
+  ul.innerHTML = '';
+  for (const g of Object.keys(T.lacunas).sort((a, b) => T.lacunas[b] - T.lacunas[a])) {
+    const li = document.createElement('li');
+    const tem = g === 'material' ? DETECTORES.material('', estado.pedido, estado.material) : estado.presentes[g];
+    li.className = tem ? 'tem' : 'falta';
+    li.textContent = (tem ? 'Tem: ' : 'Falta: ') + LACUNAS[g].ui;
+    ul.appendChild(li);
+  }
+  $('pistas').textContent = estado.pistas.length ? `Ajustes específicos que serão aplicados: ${estado.pistas.map(p => p.nome).join(', ')}.` : '';
+
+  const pont = pontuar(contexto(estado), null);
+  const n = pont.antes;
+  $('clareza-valor').textContent = n;
+  $('clareza-barra').style.width = n + '%';
+  const selo = $('clareza-selo');
+  if (n < 40) { selo.className = 'selo bad'; selo.textContent = 'Vago'; }
+  else if (n < 70) { selo.className = 'selo warn'; selo.textContent = 'Razoável'; }
+  else { selo.className = 'selo ok'; selo.textContent = 'Claro'; }
+}
+
+function chipAtivo(valor, chip) {
+  return valor.split(/;\s*/).map(s => s.trim().toLowerCase()).includes(chip.toLowerCase());
+}
+
+function renderPerguntas() {
+  const box = $('perguntas');
+  box.innerHTML = '';
+  if (!estado.perguntas.length) {
+    box.innerHTML = '<p class="sem-perguntas">Seu pedido já traz as informações principais para este tipo de tarefa. Pode gerar o prompt.</p>';
+    return;
+  }
+  estado.perguntas.forEach((p, i) => {
+    const id = `resp-${p.gap}`;
+    const div = document.createElement('div');
+    div.className = 'pergunta';
+    div.setAttribute('role', 'group');
+    div.setAttribute('aria-labelledby', `${id}-label`);
+    const valor = estado.respostas[p.gap] || '';
+    const impacto = p.peso >= 3 ? 'impacto alto' : p.peso === 2 ? 'impacto médio' : 'impacto baixo';
+    div.innerHTML = `
+      <div class="cab">
+        <label id="${id}-label" for="${id}">${i + 1}. ${esc(p.q)}</label>
+        <span class="estado" aria-live="polite"></span>
+      </div>
+      <p class="porque">${esc(POR_QUE[p.gap])} <span class="sr-only">(${impacto})</span></p>
+      ${p.chips && p.chips.length ? `<div class="chips" role="group" aria-label="Respostas rápidas${p.multi ? ' (pode escolher várias)' : ''}">${p.chips.map(c => `<button type="button" class="chip" aria-pressed="false" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+      ${p.area ? `<textarea id="${id}" class="mono" rows="5" placeholder="${esc(p.ph || '')}"></textarea>` : `<input type="text" id="${id}" placeholder="${esc(p.ph || (p.chips.length ? 'Ou escreva com suas palavras' : 'Sua resposta'))}">`}
+    `;
+    box.appendChild(div);
+    const campo = div.querySelector(`#${id}`);
+    campo.value = valor;
+    const atualizarEstado = () => {
+      const v = campo.value.trim();
+      estado.respostas[p.gap] = campo.value;
+      div.classList.toggle('respondida', !!v);
+      div.querySelector('.estado').textContent = v ? 'Respondida' : 'Em branco: vira suposição';
+      div.querySelectorAll('.chip').forEach(ch => ch.setAttribute('aria-pressed', chipAtivo(campo.value, ch.dataset.chip) ? 'true' : 'false'));
+    };
+    campo.addEventListener('input', () => { atualizarEstado(); regenerarSeGerado(); });
+    div.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => {
+      const c = ch.dataset.chip;
+      if (p.multi) {
+        let partes = campo.value.split(/;\s*/).map(s => s.trim()).filter(Boolean);
+        if (partes.some(x => x.toLowerCase() === c.toLowerCase())) partes = partes.filter(x => x.toLowerCase() !== c.toLowerCase());
+        else partes.push(c);
+        campo.value = partes.join('; ');
+      } else {
+        campo.value = chipAtivo(campo.value, c) ? '' : c;
+      }
+      atualizarEstado();
+      regenerarSeGerado();
+    }));
+    atualizarEstado();
+  });
+}
+
+function gerar(salvar) {
+  lerControles();
+  const ctx = contexto(estado);
+  const m = montarPrompt(ctx);
+  const meta = montarMeta(ctx);
+  const pont = pontuar(ctx, m);
+  estado.ultimo = { prompt: m.texto, meta, pont, blocos: m.blocos };
+  estado.gerado = true;
+  renderResultado();
+  if (salvar) {
+    salvarHistorico({
+      ts: Date.now(), pedido: estado.pedido, material: estado.material, tipo: estado.tipo,
+      respostas: Object.assign({}, estado.respostas), controles: Object.assign({}, estado.controles),
+      antes: pont.antes, depois: pont.depois
+    });
+    renderHistorico();
+  }
+}
+const regenerarSeGerado = debounce(() => { if (estado.gerado) gerar(false); }, 200);
+
+function textoAtivo() { return estado.aba === 'meta' ? estado.ultimo.meta : estado.ultimo.prompt; }
+
+function renderResultado() {
+  const u = estado.ultimo;
+  $('etapa-resultado').classList.remove('oculto');
+  $('saida-prompt').textContent = u.prompt;
+  $('saida-meta').textContent = u.meta;
+  atualizarBarraSaida();
+
+  const ol = $('blocos');
+  ol.innerHTML = '';
+  for (const b of u.blocos) {
+    const li = document.createElement('li');
+    li.innerHTML = `<strong>${esc(b.t)}</strong><p>${esc(b.m)}</p><span class="fonte">Fonte: ${esc(b.f)}</span>`;
+    ol.appendChild(li);
+  }
+  $('nota-antes').textContent = u.pont.antes;
+  $('nota-depois').textContent = u.pont.depois;
+  const rotAntes = { 2: 'presente', 1: 'parcial', 0: 'ausente' };
+  const simb = { 2: '✓', 1: '~', 0: '✗' };
+  $('checklist').innerHTML = u.pont.itens.map(i => `
+    <tr><td>${esc(i.ui)}</td>
+    <td><span class="st s${i.antes}">${simb[i.antes]} ${rotAntes[i.antes]}</span></td>
+    <td><span class="st s${i.depois}">${simb[i.depois]} ${esc(i.rot)}</span></td></tr>`).join('');
+}
+
+function atualizarBarraSaida() {
+  const t = textoAtivo();
+  $('contagem').textContent = `${contarPalavras(t)} palavras, ${t.length} caracteres`;
+  const url = 'https://claude.ai/new?q=' + encodeURIComponent(t);
+  $('btn-abrir').href = url;
+  const aviso = $('aviso-url');
+  if (url.length > 8000) {
+    aviso.textContent = 'Este prompt é longo para ir pelo link: o navegador ou o Claude podem cortar o final. Se isso acontecer, use "Copiar" e cole na conversa.';
+    aviso.classList.remove('oculto');
+  } else aviso.classList.add('oculto');
+}
+
+async function copiar() {
+  const t = textoAtivo();
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); ok = true; }
+  } catch (e) { ok = false; }
+  if (!ok) {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+  }
+  const st = $('status');
+  st.style.color = ok ? '' : 'var(--bad)';
+  st.textContent = ok ? 'Prompt copiado. Agora é só colar no Claude.' : 'Não foi possível copiar automaticamente. Selecione o texto do prompt e copie com Ctrl+C (ou Cmd+C).';
+  if (!ok) { const r = document.createRange(); r.selectNodeContents(estado.aba === 'meta' ? $('saida-meta') : $('saida-prompt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  setTimeout(() => { if (st.textContent) st.textContent = ''; }, 4000);
+}
+
+function trocarAba(aba, focar) {
+  estado.aba = aba;
+  const ehMeta = aba === 'meta';
+  $('aba-prompt').setAttribute('aria-selected', String(!ehMeta));
+  $('aba-meta').setAttribute('aria-selected', String(ehMeta));
+  $('aba-prompt').tabIndex = ehMeta ? -1 : 0;
+  $('aba-meta').tabIndex = ehMeta ? 0 : -1;
+  $('painel-prompt').classList.toggle('oculto', ehMeta);
+  $('painel-meta').classList.toggle('oculto', !ehMeta);
+  if (focar) (ehMeta ? $('aba-meta') : $('aba-prompt')).focus();
+  if (estado.ultimo) atualizarBarraSaida();
+}
+
+function renderHistorico() {
+  const h = lerHistorico();
+  const ul = $('historico-lista');
+  ul.innerHTML = '';
+  $('btn-limpar-hist').classList.toggle('oculto', !h.length);
+  if (!h.length) { ul.innerHTML = '<li><p class="vazio">Nenhum prompt gerado ainda.</p></li>'; return; }
+  h.forEach((item, i) => {
+    const li = document.createElement('li');
+    const data = new Date(item.ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const nomeTipo = (TIPOS[item.tipo] || TIPOS.geral).nome;
+    li.innerHTML = `<button type="button" data-i="${i}" aria-label="Restaurar: ${esc(item.pedido)}">
+      <span class="h-pedido">${esc(item.pedido)}</span>
+      <span class="h-meta">${esc(nomeTipo)} · ${esc(data)}</span>
+      <span class="h-nota">${item.antes} &rarr; ${item.depois}</span></button>`;
+    li.querySelector('button').addEventListener('click', () => restaurar(item));
+    ul.appendChild(li);
+  });
+}
+
+function restaurar(item) {
+  $('pedido').value = item.pedido;
+  $('material').value = item.material || '';
+  if (item.material) $('det-material').open = true;
+  aplicarControles(Object.assign({}, estado.controles, item.controles || {}));
+  estado.respostas = Object.assign({}, item.respostas || {});
+  if (!analisar(item.tipo)) return;
+  gerar(false);
+  $('etapa-resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('etapa-resultado').focus({ preventScroll: true });
+}
+
+function limparTudo() {
+  $('pedido').value = ''; $('material').value = '';
+  estado.respostas = {}; estado.gerado = false; estado.ultimo = null;
+  ['etapa-diagnostico', 'etapa-perguntas', 'etapa-resultado'].forEach(id => $(id).classList.add('oculto'));
+  mostrarErro('');
+  $('pedido').focus();
+}
+
+function iniciar() {
+  const sel = $('tipo');
+  for (const id of ORDEM_TIPOS) {
+    const o = document.createElement('option');
+    o.value = id; o.textContent = TIPOS[id].nome;
+    sel.appendChild(o);
+  }
+  const ex = $('exemplos');
+  for (const e of EXEMPLOS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = e;
+    b.addEventListener('click', () => {
+      $('pedido').value = e; $('material').value = '';
+      estado.respostas = {}; estado.gerado = false;
+      $('etapa-resultado').classList.add('oculto');
+      if (analisar()) { $('etapa-diagnostico').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('etapa-diagnostico').focus({ preventScroll: true }); }
+    });
+    ex.appendChild(b);
+  }
+  $('btn-analisar').addEventListener('click', () => {
+    estado.respostas = {}; estado.gerado = false;
+    $('etapa-resultado').classList.add('oculto');
+    if (analisar()) { $('etapa-diagnostico').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('etapa-diagnostico').focus({ preventScroll: true }); }
+  });
+  $('pedido').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('btn-analisar').click(); });
+  $('btn-limpar').addEventListener('click', limparTudo);
+  sel.addEventListener('change', () => { analisar(sel.value); regenerarSeGerado(); });
+  $('btn-gerar').addEventListener('click', () => {
+    if (!$('pedido').value.trim()) { mostrarErro('Escreva o seu pedido antes de gerar.'); $('pedido').focus(); return; }
+    // Se o pedido mudou depois da análise, analisa de novo mantendo o tipo escolhido
+    if ($('pedido').value !== estado.pedido || $('material').value !== estado.material) analisar(sel.value === estado.tipo ? undefined : sel.value);
+    gerar(true);
+    $('etapa-resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('etapa-resultado').focus({ preventScroll: true });
+  });
+  document.querySelectorAll('input[name="nivel"], #op-xml, #op-perguntas, #op-fontes, #op-raciocinio, #idioma')
+    .forEach(el => el.addEventListener('change', () => { lerControles(); regenerarSeGerado(); }));
+  $('btn-copiar').addEventListener('click', copiar);
+  $('aba-prompt').addEventListener('click', () => trocarAba('prompt'));
+  $('aba-meta').addEventListener('click', () => trocarAba('meta'));
+  [$('aba-prompt'), $('aba-meta')].forEach(b => b.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); trocarAba(estado.aba === 'meta' ? 'prompt' : 'meta', true); }
+  }));
+  $('btn-limpar-hist').addEventListener('click', () => { limparHistorico(); renderHistorico(); });
+  lerControles();
+  renderHistorico();
+}
+iniciar();
+</script>
+</body>
+</html>
